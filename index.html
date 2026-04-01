@@ -1,0 +1,2696 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KI & Claude Lernprogramm</title>
+<style>
+/* ===== CSS VARIABLES & RESET ===== */
+:root {
+  --bg: #f5f0ff;
+  --bg-card: #ffffff;
+  --bg-sidebar: #6c3fc7;
+  --bg-sidebar-hover: #7d54d1;
+  --text: #2d2040;
+  --text-muted: #7a6b8a;
+  --accent: #7c3aed;
+  --accent-light: #ede5ff;
+  --accent-glow: rgba(124, 58, 237, 0.3);
+  --success: #22c55e;
+  --success-bg: #dcfce7;
+  --error: #ef4444;
+  --error-bg: #fee2e2;
+  --warning: #f59e0b;
+  --warning-bg: #fef3c7;
+  --border: #e8e0f0;
+  --radius: 16px;
+  --radius-sm: 10px;
+  --shadow: 0 2px 12px rgba(108, 63, 199, 0.08);
+  --shadow-lg: 0 8px 32px rgba(108, 63, 199, 0.12);
+  --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+[data-theme="dark"] {
+  --bg: #1a1025;
+  --bg-card: #261a36;
+  --bg-sidebar: #1e1230;
+  --bg-sidebar-hover: #2d1a45;
+  --text: #e8e0f0;
+  --text-muted: #9b8aad;
+  --accent: #a78bfa;
+  --accent-light: #2d1a45;
+  --accent-glow: rgba(167, 139, 250, 0.3);
+  --success: #4ade80;
+  --success-bg: #14532d;
+  --error: #f87171;
+  --error-bg: #450a0a;
+  --warning: #fbbf24;
+  --warning-bg: #451a03;
+  --border: #3d2a55;
+  --shadow: 0 2px 12px rgba(0,0,0,0.3);
+  --shadow-lg: 0 8px 32px rgba(0,0,0,0.4);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  transition: background var(--transition), color var(--transition);
+  font-size: 17px;
+  line-height: 1.7;
+}
+
+/* ===== LAYOUT ===== */
+.app {
+  display: flex;
+  min-height: 100vh;
+}
+
+.sidebar {
+  width: 260px;
+  background: var(--bg-sidebar);
+  color: #fff;
+  padding: 24px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  position: fixed;
+  top: 0; left: 0; bottom: 0;
+  overflow-y: auto;
+  z-index: 100;
+  transition: transform var(--transition);
+}
+
+.sidebar-logo {
+  font-size: 22px;
+  font-weight: 700;
+  padding: 8px 12px 20px;
+  border-bottom: 1px solid rgba(255,255,255,0.15);
+  margin-bottom: 8px;
+}
+
+.sidebar-logo span { color: #c4b5fd; }
+
+.nav-btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border: none;
+  background: transparent;
+  color: rgba(255,255,255,0.8);
+  font-size: 15px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all var(--transition);
+  text-align: left;
+  width: 100%;
+  font-family: var(--font);
+}
+
+.nav-btn:hover, .nav-btn.active {
+  background: var(--bg-sidebar-hover);
+  color: #fff;
+}
+
+.nav-btn.active { background: rgba(255,255,255,0.15); font-weight: 600; }
+
+.nav-icon { font-size: 20px; width: 28px; text-align: center; }
+
+.sidebar-footer {
+  margin-top: auto;
+  padding-top: 16px;
+  border-top: 1px solid rgba(255,255,255,0.15);
+}
+
+.main {
+  flex: 1;
+  margin-left: 260px;
+  padding: 32px 40px;
+  max-width: 900px;
+}
+
+/* ===== CARDS ===== */
+.card {
+  background: var(--bg-card);
+  border-radius: var(--radius);
+  padding: 28px;
+  box-shadow: var(--shadow);
+  border: 1px solid var(--border);
+  margin-bottom: 20px;
+  transition: all var(--transition);
+}
+
+.card:hover { box-shadow: var(--shadow-lg); }
+
+/* ===== DASHBOARD ===== */
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.stat-card {
+  background: var(--bg-card);
+  border-radius: var(--radius);
+  padding: 20px;
+  text-align: center;
+  box-shadow: var(--shadow);
+  border: 1px solid var(--border);
+  transition: all var(--transition);
+}
+
+.stat-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+
+.stat-icon { font-size: 32px; margin-bottom: 8px; }
+.stat-value { font-size: 28px; font-weight: 700; color: var(--accent); }
+.stat-label { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+
+.xp-bar-container {
+  background: var(--accent-light);
+  border-radius: 99px;
+  height: 24px;
+  overflow: hidden;
+  margin: 12px 0;
+  position: relative;
+}
+
+.xp-bar {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), #a78bfa);
+  border-radius: 99px;
+  transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+  min-width: 4px;
+}
+
+.xp-bar-text {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* ===== MODULE CARDS ===== */
+.module-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 20px;
+}
+
+.module-card {
+  background: var(--bg-card);
+  border-radius: var(--radius);
+  padding: 24px;
+  box-shadow: var(--shadow);
+  border: 2px solid var(--border);
+  cursor: pointer;
+  transition: all var(--transition);
+  position: relative;
+  overflow: hidden;
+}
+
+.module-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-lg);
+}
+
+.module-card.locked { opacity: 0.5; cursor: not-allowed; }
+.module-card.completed { border-color: var(--success); }
+
+.module-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  background: var(--accent-light);
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 18px;
+  margin-bottom: 12px;
+}
+
+.module-card.completed .module-number { background: var(--success-bg); color: var(--success); }
+
+.module-title { font-size: 18px; font-weight: 700; margin-bottom: 8px; }
+.module-desc { font-size: 14px; color: var(--text-muted); margin-bottom: 16px; }
+
+.module-progress {
+  background: var(--accent-light);
+  border-radius: 99px;
+  height: 8px;
+  overflow: hidden;
+}
+
+.module-progress-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 99px;
+  transition: width 0.5s ease;
+}
+
+.module-card.completed .module-progress-fill { background: var(--success); }
+
+.module-progress-text {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 6px;
+}
+
+/* ===== LESSON VIEW ===== */
+.lesson-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+
+.lesson-breadcrumb {
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.timer-display {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--accent-light);
+  padding: 10px 20px;
+  border-radius: 99px;
+  font-weight: 700;
+  font-size: 20px;
+  color: var(--accent);
+}
+
+.timer-circle {
+  width: 44px; height: 44px;
+  border-radius: 50%;
+  border: 3px solid var(--border);
+  border-top-color: var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 600;
+  position: relative;
+}
+
+.timer-circle svg {
+  position: absolute;
+  top: -3px; left: -3px;
+  width: 44px; height: 44px;
+  transform: rotate(-90deg);
+}
+
+.timer-circle circle {
+  fill: none;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.timer-circle .bg { stroke: var(--border); }
+.timer-circle .fg { stroke: var(--accent); transition: stroke-dashoffset 1s linear; }
+
+.lesson-content {
+  font-size: 17px;
+  line-height: 1.8;
+}
+
+.lesson-content h2 {
+  font-size: 26px;
+  margin-bottom: 16px;
+  color: var(--accent);
+}
+
+.lesson-content h3 { font-size: 20px; margin: 20px 0 12px; }
+
+.lesson-content p { margin-bottom: 14px; }
+
+.lesson-content .highlight {
+  background: var(--accent-light);
+  border-left: 4px solid var(--accent);
+  padding: 16px 20px;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  margin: 16px 0;
+}
+
+.lesson-content .example {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  padding: 16px 20px;
+  border-radius: var(--radius-sm);
+  margin: 16px 0;
+  font-family: 'Consolas', 'Fira Code', monospace;
+  font-size: 15px;
+}
+
+.lesson-nav {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 32px;
+  gap: 16px;
+}
+
+/* ===== BUTTONS ===== */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 24px;
+  border: none;
+  border-radius: var(--radius-sm);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition);
+  font-family: var(--font);
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: #fff;
+}
+
+.btn-primary:hover { background: #6d28d9; transform: translateY(-1px); }
+
+.btn-secondary {
+  background: var(--accent-light);
+  color: var(--accent);
+}
+
+.btn-secondary:hover { background: var(--border); }
+
+.btn-success { background: var(--success); color: #fff; }
+.btn-success:hover { background: #16a34a; }
+
+.btn-lg { padding: 16px 32px; font-size: 17px; border-radius: var(--radius); }
+
+/* ===== QUIZ ===== */
+.quiz-question {
+  font-size: 20px;
+  font-weight: 700;
+  margin-bottom: 24px;
+  line-height: 1.5;
+}
+
+.quiz-options { display: flex; flex-direction: column; gap: 12px; }
+
+.quiz-option {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 20px;
+  border: 2px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all var(--transition);
+  font-size: 16px;
+  background: var(--bg-card);
+}
+
+.quiz-option:hover { border-color: var(--accent); background: var(--accent-light); }
+.quiz-option.selected { border-color: var(--accent); background: var(--accent-light); }
+.quiz-option.correct { border-color: var(--success); background: var(--success-bg); }
+.quiz-option.wrong { border-color: var(--error); background: var(--error-bg); }
+
+.quiz-option .letter {
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  background: var(--accent-light);
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.quiz-option.correct .letter { background: var(--success); color: #fff; }
+.quiz-option.wrong .letter { background: var(--error); color: #fff; }
+
+.quiz-feedback {
+  margin-top: 20px;
+  padding: 16px 20px;
+  border-radius: var(--radius-sm);
+  font-size: 15px;
+  display: none;
+}
+
+.quiz-feedback.show { display: block; }
+.quiz-feedback.correct { background: var(--success-bg); color: var(--success); border: 1px solid var(--success); }
+.quiz-feedback.wrong { background: var(--error-bg); color: var(--error); border: 1px solid var(--error); }
+
+/* ===== ACHIEVEMENTS ===== */
+.achievements-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 16px;
+}
+
+.achievement {
+  text-align: center;
+  padding: 24px 16px;
+  border-radius: var(--radius);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  transition: all var(--transition);
+}
+
+.achievement.unlocked { border-color: var(--warning); }
+.achievement.locked { opacity: 0.4; filter: grayscale(1); }
+
+.achievement-icon { font-size: 40px; margin-bottom: 8px; }
+.achievement-name { font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+.achievement-desc { font-size: 12px; color: var(--text-muted); }
+
+/* ===== PAUSE SCREEN ===== */
+.pause-overlay {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 999;
+  backdrop-filter: blur(8px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--transition);
+}
+
+.pause-overlay.show { opacity: 1; pointer-events: all; }
+
+.pause-card {
+  background: var(--bg-card);
+  border-radius: var(--radius);
+  padding: 48px;
+  text-align: center;
+  max-width: 420px;
+  box-shadow: var(--shadow-lg);
+}
+
+.pause-icon { font-size: 64px; margin-bottom: 16px; }
+.pause-title { font-size: 24px; font-weight: 700; margin-bottom: 8px; }
+.pause-text { color: var(--text-muted); margin-bottom: 24px; }
+.pause-timer { font-size: 48px; font-weight: 700; color: var(--accent); margin-bottom: 24px; }
+
+/* ===== XP POPUP ===== */
+.xp-popup {
+  position: fixed;
+  top: 20px; right: 20px;
+  background: var(--accent);
+  color: #fff;
+  padding: 16px 28px;
+  border-radius: var(--radius);
+  font-weight: 700;
+  font-size: 18px;
+  z-index: 1000;
+  transform: translateY(-100px);
+  opacity: 0;
+  transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  box-shadow: 0 8px 24px var(--accent-glow);
+}
+
+.xp-popup.show { transform: translateY(0); opacity: 1; }
+
+/* ===== LEVEL UP ===== */
+.levelup-overlay {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1001;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--transition);
+}
+
+.levelup-overlay.show { opacity: 1; pointer-events: all; }
+
+.levelup-card {
+  text-align: center;
+  padding: 48px;
+  background: var(--bg-card);
+  border-radius: var(--radius);
+  box-shadow: 0 0 60px var(--accent-glow);
+}
+
+.levelup-card .big-icon { font-size: 72px; margin-bottom: 16px; }
+.levelup-card h2 { font-size: 28px; color: var(--accent); margin-bottom: 8px; }
+.levelup-card .level-title { font-size: 18px; color: var(--text-muted); margin-bottom: 24px; }
+
+/* ===== MOTIVATION ===== */
+.motivation-banner {
+  background: linear-gradient(135deg, var(--accent), #a78bfa);
+  color: #fff;
+  padding: 20px 28px;
+  border-radius: var(--radius);
+  text-align: center;
+  font-size: 16px;
+  margin-bottom: 20px;
+  font-weight: 500;
+}
+
+/* ===== SETTINGS ===== */
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.setting-label { font-weight: 600; }
+.setting-desc { font-size: 13px; color: var(--text-muted); }
+
+.toggle {
+  position: relative;
+  width: 52px; height: 28px;
+  background: var(--border);
+  border-radius: 99px;
+  cursor: pointer;
+  transition: background var(--transition);
+  border: none;
+}
+
+.toggle.on { background: var(--accent); }
+
+.toggle::after {
+  content: '';
+  position: absolute;
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  top: 3px; left: 3px;
+  transition: transform var(--transition);
+}
+
+.toggle.on::after { transform: translateX(24px); }
+
+.range-input {
+  width: 120px;
+  accent-color: var(--accent);
+}
+
+/* ===== PAGE TITLE ===== */
+.page-title {
+  font-size: 28px;
+  font-weight: 800;
+  margin-bottom: 8px;
+}
+
+.page-subtitle {
+  color: var(--text-muted);
+  margin-bottom: 28px;
+  font-size: 15px;
+}
+
+/* ===== SECTION VISIBILITY ===== */
+.view { display: none; }
+.view.active { display: block; }
+
+/* ===== STREAK FLAME ANIMATION ===== */
+@keyframes flicker {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.1); }
+}
+
+.streak-flame { animation: flicker 1.5s infinite; display: inline-block; }
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 768px) {
+  .sidebar {
+    transform: translateX(-100%);
+    width: 240px;
+  }
+  .sidebar.open { transform: translateX(0); }
+  .main { margin-left: 0; padding: 20px; }
+  .mobile-header {
+    display: flex !important;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .stats-row { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (min-width: 769px) {
+  .mobile-header { display: none !important; }
+}
+
+/* ===== DRAG & DROP QUIZ ===== */
+.drag-container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 16px 0;
+  min-height: 50px;
+  padding: 12px;
+  border: 2px dashed var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.drag-item {
+  padding: 10px 18px;
+  background: var(--accent-light);
+  border: 2px solid var(--accent);
+  border-radius: var(--radius-sm);
+  cursor: grab;
+  font-weight: 600;
+  user-select: none;
+  transition: all var(--transition);
+}
+
+.drag-item:active { cursor: grabbing; transform: scale(1.05); }
+
+.drop-zone {
+  min-height: 52px;
+  padding: 8px 12px;
+  border: 2px dashed var(--border);
+  border-radius: var(--radius-sm);
+  margin: 8px 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: all var(--transition);
+}
+
+.drop-zone.over { border-color: var(--accent); background: var(--accent-light); }
+.drop-zone-label { color: var(--text-muted); font-size: 14px; min-width: 120px; }
+
+/* Hide scrollbar */
+.sidebar::-webkit-scrollbar { width: 4px; }
+.sidebar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 99px; }
+
+/* ===== PROFILE SELECT SCREEN ===== */
+.profile-screen {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: var(--bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2000;
+  transition: opacity var(--transition);
+}
+
+.profile-screen.hidden { opacity: 0; pointer-events: none; }
+
+.profile-box {
+  background: var(--bg-card);
+  border-radius: var(--radius);
+  padding: 48px;
+  box-shadow: var(--shadow-lg);
+  text-align: center;
+  max-width: 480px;
+  width: 90%;
+}
+
+.profile-box h1 { font-size: 28px; margin-bottom: 8px; }
+.profile-box .subtitle { color: var(--text-muted); margin-bottom: 32px; }
+
+.profile-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.profile-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 20px;
+  border: 2px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all var(--transition);
+  background: var(--bg-card);
+  text-align: left;
+}
+
+.profile-item:hover { border-color: var(--accent); background: var(--accent-light); }
+
+.profile-avatar {
+  width: 48px; height: 48px;
+  border-radius: 50%;
+  background: var(--accent-light);
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.profile-info { flex: 1; }
+.profile-name { font-weight: 700; font-size: 16px; }
+.profile-meta { font-size: 13px; color: var(--text-muted); }
+
+.profile-delete {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 18px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  transition: all var(--transition);
+}
+
+.profile-delete:hover { color: var(--error); background: var(--error-bg); }
+
+.profile-new {
+  display: flex;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.profile-new input {
+  flex: 1;
+  padding: 12px 16px;
+  border: 2px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 15px;
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  outline: none;
+  transition: border-color var(--transition);
+}
+
+.profile-new input:focus { border-color: var(--accent); }
+
+.profile-new input::placeholder { color: var(--text-muted); }
+
+/* ===== CURRENT USER BADGE ===== */
+.user-badge {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  margin-bottom: 8px;
+  border-radius: var(--radius-sm);
+  background: rgba(255,255,255,0.1);
+  cursor: pointer;
+  transition: all var(--transition);
+}
+
+.user-badge:hover { background: rgba(255,255,255,0.18); }
+
+.user-badge-avatar {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.user-badge-name { font-size: 14px; font-weight: 600; }
+.user-badge-switch { font-size: 11px; opacity: 0.7; }
+</style>
+</head>
+<body>
+<!-- PROFILE SELECT SCREEN -->
+<div class="profile-screen" id="profile-screen">
+  <div class="profile-box">
+    <div style="font-size:48px;margin-bottom:12px">&#129302;</div>
+    <h1>KI Lernapp</h1>
+    <p class="subtitle">Wahle dein Profil oder erstelle ein neues</p>
+    <div class="profile-list" id="profile-list"></div>
+    <div class="profile-new">
+      <input type="text" id="new-profile-name" placeholder="Neuer Name..." maxlength="20"
+        onkeydown="if(event.key==='Enter')createProfile()">
+      <button class="btn btn-primary" onclick="createProfile()">Erstellen</button>
+    </div>
+  </div>
+</div>
+
+<div class="app">
+  <!-- SIDEBAR -->
+  <nav class="sidebar" id="sidebar">
+    <div class="sidebar-logo">KI <span>Lernapp</span></div>
+    <div class="user-badge" onclick="showProfileScreen()" title="Benutzer wechseln">
+      <div class="user-badge-avatar" id="sidebar-avatar"></div>
+      <div>
+        <div class="user-badge-name" id="sidebar-username"></div>
+        <div class="user-badge-switch">Wechseln</div>
+      </div>
+    </div>
+    <button class="nav-btn active" data-view="dashboard" onclick="showView('dashboard')">
+      <span class="nav-icon">&#127968;</span> Dashboard
+    </button>
+    <button class="nav-btn" data-view="lesson" onclick="showView('lesson')" id="nav-lesson" style="display:none">
+      <span class="nav-icon">&#128214;</span> Lektion
+    </button>
+    <button class="nav-btn" data-view="achievements" onclick="showView('achievements')">
+      <span class="nav-icon">&#127942;</span> Achievements
+    </button>
+    <button class="nav-btn" data-view="stats" onclick="showView('stats')">
+      <span class="nav-icon">&#128202;</span> Statistiken
+    </button>
+    <div class="sidebar-footer">
+      <button class="nav-btn" data-view="settings" onclick="showView('settings')">
+        <span class="nav-icon">&#9881;</span> Einstellungen
+      </button>
+    </div>
+  </nav>
+
+  <!-- MOBILE HEADER -->
+  <div class="mobile-header" style="display:none">
+    <button class="btn btn-secondary" onclick="toggleSidebar()" style="padding:8px 12px">&#9776;</button>
+    <strong>KI Lernapp</strong>
+  </div>
+
+  <!-- MAIN CONTENT -->
+  <main class="main">
+    <!-- ===== DASHBOARD ===== -->
+    <div class="view active" id="view-dashboard">
+      <h1 class="page-title">Willkommen zuruck!</h1>
+      <p class="page-subtitle" id="greeting"></p>
+
+      <div class="motivation-banner" id="motivation"></div>
+
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-icon"><span class="streak-flame">&#128293;</span></div>
+          <div class="stat-value" id="stat-streak">0</div>
+          <div class="stat-label">Tage-Streak</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">&#11088;</div>
+          <div class="stat-value" id="stat-xp">0</div>
+          <div class="stat-label">Gesamt-XP</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">&#127941;</div>
+          <div class="stat-value" id="stat-level">1</div>
+          <div class="stat-label" id="stat-level-title">KI-Neuling</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">&#9989;</div>
+          <div class="stat-value" id="stat-completed">0</div>
+          <div class="stat-label">Lektionen fertig</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <strong>Level <span id="dash-level">1</span></strong> &mdash;
+            <span id="dash-title">KI-Neuling</span>
+          </div>
+          <div style="font-size:14px;color:var(--text-muted)" id="xp-display">0 / 100 XP</div>
+        </div>
+        <div class="xp-bar-container">
+          <div class="xp-bar" id="xp-bar" style="width:0%"></div>
+        </div>
+      </div>
+
+      <h2 style="margin-bottom:16px">Lernmodule</h2>
+      <div class="module-grid" id="module-grid"></div>
+    </div>
+
+    <!-- ===== LESSON VIEW ===== -->
+    <div class="view" id="view-lesson">
+      <div class="lesson-header">
+        <div class="lesson-breadcrumb" id="lesson-breadcrumb"></div>
+        <div class="timer-display" id="timer-display">
+          <div class="timer-circle" id="timer-circle">
+            <svg viewBox="0 0 44 44">
+              <circle class="bg" cx="22" cy="22" r="19"/>
+              <circle class="fg" id="timer-fg" cx="22" cy="22" r="19"
+                stroke-dasharray="119.38" stroke-dashoffset="0"/>
+            </svg>
+          </div>
+          <span id="timer-text">5:00</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="lesson-content" id="lesson-content"></div>
+      </div>
+
+      <!-- Quiz area (inside lesson view) -->
+      <div class="card" id="quiz-area" style="display:none">
+        <div class="quiz-question" id="quiz-question"></div>
+        <div class="quiz-options" id="quiz-options"></div>
+        <div class="quiz-feedback" id="quiz-feedback"></div>
+        <div style="margin-top:20px;text-align:right">
+          <button class="btn btn-primary" id="quiz-next-btn" style="display:none" onclick="nextQuizQuestion()">
+            Weiter &#8594;
+          </button>
+        </div>
+      </div>
+
+      <div class="lesson-nav">
+        <button class="btn btn-secondary" id="btn-prev" onclick="prevLesson()">&#8592; Zuruck</button>
+        <button class="btn btn-primary" id="btn-timer" onclick="toggleTimer()">&#9654; Timer starten</button>
+        <button class="btn btn-primary" id="btn-next" onclick="nextLesson()">Weiter &#8594;</button>
+      </div>
+    </div>
+
+    <!-- ===== ACHIEVEMENTS ===== -->
+    <div class="view" id="view-achievements">
+      <h1 class="page-title">Achievements</h1>
+      <p class="page-subtitle">Schalte Badges frei, indem du lernst und Quizze meisterst!</p>
+      <div class="achievements-grid" id="achievements-grid"></div>
+    </div>
+
+    <!-- ===== STATS ===== -->
+    <div class="view" id="view-stats">
+      <h1 class="page-title">Statistiken</h1>
+      <p class="page-subtitle">Dein Lernfortschritt im Detail</p>
+      <div class="card">
+        <h3 style="margin-bottom:16px">Modul-Fortschritt</h3>
+        <div id="stats-modules"></div>
+      </div>
+      <div class="card">
+        <h3 style="margin-bottom:16px">Lernaktivitat</h3>
+        <div id="stats-activity"></div>
+      </div>
+    </div>
+
+    <!-- ===== SETTINGS ===== -->
+    <div class="view" id="view-settings">
+      <h1 class="page-title">Einstellungen</h1>
+      <p class="page-subtitle">Passe die App an deine Bedurfnisse an</p>
+      <div class="card">
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Dark Mode</div>
+            <div class="setting-desc">Dunkles Farbschema fur weniger Augenbelastung</div>
+          </div>
+          <button class="toggle" id="toggle-dark" onclick="toggleDarkMode()"></button>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Timer-Dauer (Minuten)</div>
+            <div class="setting-desc">Wie lang soll eine Lerneinheit sein?</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px">
+            <input type="range" class="range-input" min="2" max="15" value="5"
+              id="timer-duration" oninput="updateTimerSetting(this.value)">
+            <span id="timer-duration-label" style="font-weight:700;min-width:30px">5</span>
+          </div>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Pausendauer (Minuten)</div>
+            <div class="setting-desc">Wie lang soll die Pause zwischen Lektionen sein?</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px">
+            <input type="range" class="range-input" min="1" max="10" value="2"
+              id="break-duration" oninput="updateBreakSetting(this.value)">
+            <span id="break-duration-label" style="font-weight:700;min-width:30px">2</span>
+          </div>
+        </div>
+        <div class="setting-row" style="border:none">
+          <div>
+            <div class="setting-label">Fortschritt zurucksetzen</div>
+            <div class="setting-desc">Achtung: Loscht alle Daten unwiderruflich!</div>
+          </div>
+          <button class="btn" style="background:var(--error);color:#fff" onclick="resetProgress()">
+            Zurucksetzen
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- PAUSE OVERLAY -->
+<div class="pause-overlay" id="pause-overlay">
+  <div class="pause-card">
+    <div class="pause-icon">&#9749;</div>
+    <div class="pause-title">Pause!</div>
+    <div class="pause-text">Steh kurz auf, trink Wasser, streck dich!</div>
+    <div class="pause-timer" id="pause-timer">2:00</div>
+    <button class="btn btn-primary btn-lg" onclick="skipPause()">Pause uberspringen</button>
+  </div>
+</div>
+
+<!-- XP POPUP -->
+<div class="xp-popup" id="xp-popup"></div>
+
+<!-- LEVEL UP OVERLAY -->
+<div class="levelup-overlay" id="levelup-overlay">
+  <div class="levelup-card">
+    <div class="big-icon">&#127881;</div>
+    <h2>Level Up!</h2>
+    <div class="level-title" id="levelup-title"></div>
+    <button class="btn btn-primary btn-lg" onclick="closeLevelUp()" style="margin-top:16px">Super!</button>
+  </div>
+</div>
+
+<script>
+// ===== DATA: MODULES & LESSONS =====
+const MODULES = [
+  {
+    id: 'm1',
+    title: 'Was ist KI?',
+    desc: 'Grundlagen der Kunstlichen Intelligenz verstehen',
+    icon: '&#129302;',
+    lessons: [
+      {
+        id: 'l1', title: 'Was ist kunstliche Intelligenz?',
+        content: `<h2>Was ist kunstliche Intelligenz?</h2>
+<p>Kunstliche Intelligenz (KI) ist ein Teilgebiet der Informatik. Es geht darum, Computern beizubringen, Aufgaben zu erledigen, die normalerweise menschliche Intelligenz erfordern.</p>
+<div class="highlight"><strong>Einfach gesagt:</strong> KI ist Software, die lernen, verstehen und entscheiden kann &mdash; ahnlich wie ein Mensch, aber auf ihre eigene Art.</div>
+<h3>Beispiele fur KI im Alltag</h3>
+<p>Du nutzt KI wahrscheinlich schon taglich, ohne es zu merken:</p>
+<ul style="margin-left:24px;margin-bottom:14px">
+  <li><strong>Sprachassistenten</strong> &mdash; Siri, Alexa, Google Assistant</li>
+  <li><strong>Empfehlungen</strong> &mdash; Netflix, Spotify, YouTube</li>
+  <li><strong>Navigation</strong> &mdash; Google Maps Verkehrsvorhersage</li>
+  <li><strong>Textvorschlage</strong> &mdash; Autovervollstandigung auf dem Handy</li>
+</ul>
+<h3>Starke vs. Schwache KI</h3>
+<p><strong>Schwache KI</strong> (auch &quot;Narrow AI&quot;) kann eine bestimmte Aufgabe sehr gut &mdash; z.B. Schach spielen oder Spam erkennen. Das ist die KI, die wir heute haben.</p>
+<p><strong>Starke KI</strong> (auch &quot;General AI&quot;) konnte alles, was ein Mensch kann. Die gibt es noch nicht!</p>
+<div class="highlight"><strong>Merke:</strong> Alle heutigen KI-Systeme, einschliesslich ChatGPT und Claude, sind &quot;schwache KI&quot; &mdash; sie sind auf Textverstandnis und -generierung spezialisiert.</div>`
+      },
+      {
+        id: 'l2', title: 'Wie lernen Maschinen?',
+        content: `<h2>Wie lernen Maschinen?</h2>
+<p>Machine Learning (ML) ist die Methode, mit der KI lernt. Statt einem Computer genaue Regeln zu geben, zeigt man ihm viele Beispiele &mdash; und er findet die Muster selbst.</p>
+<div class="highlight"><strong>Analogie:</strong> Stell dir vor, du zeigst einem Kind 1000 Fotos von Katzen und 1000 Fotos von Hunden. Irgendwann kann es selbst erkennen, was was ist &mdash; ohne dass du jedes Merkmal erklart hast.</div>
+<h3>Die drei Arten des Lernens</h3>
+<p><strong>1. Uberwachtes Lernen (Supervised Learning)</strong></p>
+<p>Die KI bekommt Daten MIT den richtigen Antworten. Beispiel: Fotos mit Labels &quot;Katze&quot; oder &quot;Hund&quot;.</p>
+<p><strong>2. Unuberwachtes Lernen (Unsupervised Learning)</strong></p>
+<p>Die KI bekommt Daten OHNE Antworten und soll Muster selbst finden. Beispiel: Kundendaten gruppieren.</p>
+<p><strong>3. Verstarkungslernen (Reinforcement Learning)</strong></p>
+<p>Die KI lernt durch Ausprobieren und Belohnungen. Beispiel: Ein KI-Agent spielt ein Videospiel und wird fur Punkte belohnt.</p>
+<div class="highlight"><strong>Wichtig:</strong> Claude und andere Chatbots nutzen eine Kombination aus allen drei Methoden &mdash; besonders aber uberwachtes Lernen und Verstarkungslernen mit menschlichem Feedback (RLHF).</div>`
+      },
+      {
+        id: 'l3', title: 'Large Language Models erklart',
+        content: `<h2>Large Language Models (LLMs)</h2>
+<p>LLMs sind die Technologie hinter ChatGPT, Claude und Co. Es sind riesige neuronale Netzwerke, die auf Milliarden von Texten trainiert wurden.</p>
+<h3>Wie funktioniert ein LLM?</h3>
+<p>Im Kern macht ein LLM etwas Einfaches: Es sagt das nachste Wort voraus.</p>
+<div class="example">Eingabe: &quot;Die Katze sitzt auf dem ...&quot;<br>LLM denkt: &quot;Dach&quot; (85%), &quot;Tisch&quot; (10%), &quot;Stuhl&quot; (5%)</div>
+<p>Aber weil das Netzwerk so gross ist (Milliarden Parameter!), kann es dabei erstaunlich komplexe Zusammenhange verstehen.</p>
+<h3>Transformer-Architektur</h3>
+<p>Die Basis aller modernen LLMs ist die <strong>Transformer-Architektur</strong> (2017 von Google vorgestellt). Der Schlusselmechanismus heisst <strong>Attention</strong> &mdash; die KI lernt, welche Worter in einem Satz fur die Bedeutung am wichtigsten sind.</p>
+<div class="highlight"><strong>Fun Fact:</strong> Claude basiert ebenfalls auf Transformer-Technologie, wurde aber von Anthropic mit besonderem Fokus auf Sicherheit und Nutzlichkeit trainiert.</div>
+<h3>Parameter = Wissen?</h3>
+<p>Die Grosse eines LLM wird in &quot;Parametern&quot; gemessen. Mehr Parameter bedeutet mehr Kapazitat fur Wissen und Nuancen &mdash; aber auch mehr Rechenleistung.</p>`
+      },
+      {
+        id: 'l4', title: 'KI im Alltag',
+        content: `<h2>KI im Alltag &mdash; Beispiele</h2>
+<p>KI ist bereits uberall. Hier sind konkrete Beispiele, wo KI dein Leben beeinflusst:</p>
+<h3>&#128241; Smartphone</h3>
+<ul style="margin-left:24px;margin-bottom:14px">
+  <li>Gesichtserkennung zum Entsperren</li>
+  <li>Fotooptimierung (Nachthodus, Portrait-Modus)</li>
+  <li>Autokorrektur und Textvorschlage</li>
+</ul>
+<h3>&#127968; Zuhause</h3>
+<ul style="margin-left:24px;margin-bottom:14px">
+  <li>Smarte Lautsprecher (Alexa, Google Home)</li>
+  <li>Staubsauger-Roboter mit Raumkartierung</li>
+  <li>Netflix/Spotify-Empfehlungen</li>
+</ul>
+<h3>&#128188; Arbeit</h3>
+<ul style="margin-left:24px;margin-bottom:14px">
+  <li>E-Mail-Spam-Filter</li>
+  <li>Ubersetzungstools (DeepL nutzt KI!)</li>
+  <li>Code-Assistenten wie Claude Code</li>
+</ul>
+<h3>&#127973; Gesellschaft</h3>
+<ul style="margin-left:24px;margin-bottom:14px">
+  <li>Medizinische Diagnose-Unterstutzung</li>
+  <li>Autonomes Fahren</li>
+  <li>Wettervorhersage</li>
+</ul>
+<div class="highlight"><strong>Denke daran:</strong> KI ist ein Werkzeug. Sie kann grossartige Dinge tun, aber auch Fehler machen. Kritisches Denken bleibt wichtig!</div>`
+      },
+      {
+        id: 'l5', title: 'Quiz: KI-Grundlagen', type: 'quiz',
+        questions: [
+          {
+            q: 'Was beschreibt "schwache KI" am besten?',
+            options: ['Eine KI die alles kann wie ein Mensch', 'Eine KI die auf eine bestimmte Aufgabe spezialisiert ist', 'Eine KI die noch nicht fertig trainiert ist', 'Eine KI mit wenigen Parametern'],
+            correct: 1,
+            explanation: 'Schwache KI (Narrow AI) ist auf bestimmte Aufgaben spezialisiert - z.B. Texterstellung oder Bilderkennung. Alle heutigen KIs sind schwache KI.'
+          },
+          {
+            q: 'Was macht ein Large Language Model (LLM) im Kern?',
+            options: ['Es durchsucht das Internet nach Antworten', 'Es sagt das nachste Wort voraus', 'Es kopiert gespeicherte Texte', 'Es ubersetzt Text in Code'],
+            correct: 1,
+            explanation: 'LLMs sagen statistisch das nachste Wort voraus. Durch die enorme Grosse des Netzwerks konnen sie dabei erstaunlich komplexe Aufgaben losen.'
+          },
+          {
+            q: 'Welche Lernmethode nutzt Belohnungen und Bestrafungen?',
+            options: ['Uberwachtes Lernen', 'Unuberwachtes Lernen', 'Verstarkungslernen', 'Transfer Learning'],
+            correct: 2,
+            explanation: 'Verstarkungslernen (Reinforcement Learning) funktioniert uber Belohnungen. Die KI probiert aus und lernt, was funktioniert.'
+          },
+          {
+            q: 'Welche Architektur steckt hinter modernen LLMs?',
+            options: ['Convolutional Neural Networks', 'Transformer', 'Recurrent Neural Networks', 'Decision Trees'],
+            correct: 1,
+            explanation: 'Die Transformer-Architektur (2017) mit ihrem Attention-Mechanismus ist die Basis aller modernen LLMs wie Claude und GPT.'
+          }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'm2',
+    title: 'Claude kennenlernen',
+    desc: 'Lerne Claude und effektives Prompting kennen',
+    icon: '&#129520;',
+    lessons: [
+      {
+        id: 'l1', title: 'Wer ist Anthropic?',
+        content: `<h2>Wer ist Anthropic?</h2>
+<p>Anthropic ist das Unternehmen hinter Claude. Es wurde 2021 gegrundet &mdash; von ehemaligen Mitarbeitern von OpenAI (den Machern von ChatGPT).</p>
+<h3>Die Mission</h3>
+<p>Anthropics Ziel ist es, <strong>KI-Sicherheit</strong> in den Mittelpunkt zu stellen. Sie wollen KI entwickeln, die:</p>
+<ul style="margin-left:24px;margin-bottom:14px">
+  <li><strong>Hilfreich</strong> ist &mdash; gibt nutzliche, genaue Antworten</li>
+  <li><strong>Harmlos</strong> ist &mdash; vermeidet Schaden</li>
+  <li><strong>Ehrlich</strong> ist &mdash; sagt wenn sie etwas nicht weiss</li>
+</ul>
+<div class="highlight"><strong>Das Besondere:</strong> Anthropic hat das Konzept &quot;Constitutional AI&quot; entwickelt &mdash; eine Methode, bei der die KI anhand von Prinzipien trainiert wird, statt nur durch menschliches Feedback.</div>
+<h3>Claude &mdash; der KI-Assistent</h3>
+<p>Claude ist Anthropics KI-Assistent. Der Name ist eine Anspielung auf Claude Shannon, den Vater der Informationstheorie.</p>
+<p>Es gibt verschiedene Claude-Modelle:</p>
+<ul style="margin-left:24px;margin-bottom:14px">
+  <li><strong>Claude Haiku</strong> &mdash; schnell und gunstig</li>
+  <li><strong>Claude Sonnet</strong> &mdash; gute Balance aus Geschwindigkeit und Qualitat</li>
+  <li><strong>Claude Opus</strong> &mdash; das fahigste Modell</li>
+</ul>`
+      },
+      {
+        id: 'l2', title: 'Was kann Claude?',
+        content: `<h2>Was kann Claude?</h2>
+<p>Claude ist ein vielseitiger KI-Assistent. Hier sind seine wichtigsten Fahigkeiten:</p>
+<h3>&#9997;&#65039; Texte schreiben & bearbeiten</h3>
+<p>Claude kann Texte erstellen, zusammenfassen, ubersetzen und korrigieren &mdash; von E-Mails bis zu komplexen Dokumenten.</p>
+<h3>&#128187; Code schreiben & erklaren</h3>
+<p>Claude versteht viele Programmiersprachen und kann Code schreiben, debuggen und erklaren.</p>
+<h3>&#129300; Analysieren & Nachdenken</h3>
+<p>Komplexe Fragen beantworten, Dokumente analysieren, Probleme durchdenken &mdash; Claude kann logisch uber schwierige Themen nachdenken.</p>
+<h3>&#128444;&#65039; Bilder verstehen</h3>
+<p>Claude kann Bilder analysieren und beschreiben (multimodal).</p>
+<h3>&#128736;&#65039; Tools nutzen</h3>
+<p>Claude kann externe Werkzeuge nutzen &mdash; Dateien lesen, im Internet suchen, Code ausfuhren.</p>
+<div class="highlight"><strong>Grenzen:</strong> Claude kann keine Bilder erzeugen, hat keinen Internetzugang (ausser per Tool) und sein Wissen hat einen Stichtag. Claude kann auch Fehler machen &mdash; prufe wichtige Informationen immer!</div>`
+      },
+      {
+        id: 'l3', title: 'Prompting-Grundlagen',
+        content: `<h2>Prompting-Grundlagen</h2>
+<p>Ein &quot;Prompt&quot; ist deine Anweisung an Claude. Die Qualitat deiner Antwort hangt stark davon ab, wie du fragst!</p>
+<h3>Die goldene Regel</h3>
+<div class="highlight"><strong>Sei spezifisch!</strong> Je genauer dein Prompt, desto besser die Antwort.</div>
+<h3>Schlecht vs. Gut</h3>
+<div class="example"><strong>Schlecht:</strong> &quot;Erklare KI&quot;<br><br><strong>Gut:</strong> &quot;Erklare einem 15-Jahrigen in 3 Satzen, was kunstliche Intelligenz ist. Verwende einen Vergleich aus dem Alltag.&quot;</div>
+<h3>Prompting-Tipps</h3>
+<p><strong>1. Rolle geben:</strong> &quot;Du bist ein erfahrener Python-Entwickler...&quot;</p>
+<p><strong>2. Kontext liefern:</strong> &quot;Ich arbeite an einer React-App und habe diesen Fehler...&quot;</p>
+<p><strong>3. Format angeben:</strong> &quot;Antworte als Aufzahlung mit maximal 5 Punkten&quot;</p>
+<p><strong>4. Beispiele geben:</strong> Zeige Claude ein Beispiel von dem, was du willst</p>
+<p><strong>5. Schritt fur Schritt:</strong> &quot;Denke Schritt fur Schritt nach, bevor du antwortest&quot;</p>`
+      },
+      {
+        id: 'l4', title: 'Tipps fur bessere Antworten',
+        content: `<h2>Tipps fur bessere Antworten</h2>
+<p>Hier sind fortgeschrittene Techniken, um noch bessere Antworten von Claude zu bekommen:</p>
+<h3>1. Chain of Thought (Denkkette)</h3>
+<div class="example">&quot;Denke Schritt fur Schritt nach und zeige deine Uberlegungen, bevor du die finale Antwort gibst.&quot;</div>
+<p>Diese Technik verbessert die Qualitat bei komplexen Aufgaben enorm.</p>
+<h3>2. Iteratives Verfeinern</h3>
+<p>Du musst nicht alles in einem Prompt schaffen! Frage nach, verfeinere, bitte um Anderungen:</p>
+<div class="example">&quot;Das ist gut, aber mach den Ton formeller und kuerze es auf die Halfte.&quot;</div>
+<h3>3. System-Prompts</h3>
+<p>In der API kannst du einen System-Prompt setzen, der Claudes Verhalten fur die gesamte Konversation festlegt. In Claude Code passiert das automatisch uber CLAUDE.md-Dateien.</p>
+<h3>4. Kontext-Fenster nutzen</h3>
+<p>Claude hat ein grosses Kontextfenster (bis zu 200K oder 1M Tokens). Du kannst lange Dokumente einfugen und Fragen dazu stellen.</p>
+<div class="highlight"><strong>Pro-Tipp:</strong> Wenn Claude eine Aufgabe nicht gut macht, liegt es meistens am Prompt. Versuche, genauer zu erklaren, was du brauchst!</div>`
+      },
+      {
+        id: 'l5', title: 'Quiz: Claude-Basics', type: 'quiz',
+        questions: [
+          {
+            q: 'Was sind die drei Grundprinzipien von Anthropics KI-Entwicklung?',
+            options: ['Schnell, Gunstig, Genau', 'Hilfreich, Harmlos, Ehrlich', 'Kreativ, Intelligent, Autonom', 'Offen, Transparent, Frei'],
+            correct: 1,
+            explanation: 'Anthropic entwickelt Claude nach den Prinzipien: Hilfreich (helpful), Harmlos (harmless) und Ehrlich (honest).'
+          },
+          {
+            q: 'Welche Prompting-Technik verbessert Antworten bei komplexen Aufgaben am meisten?',
+            options: ['Prompt kurz halten', 'Chain of Thought (Schritt fur Schritt)', 'Grossbuchstaben verwenden', 'Immer "bitte" sagen'],
+            correct: 1,
+            explanation: 'Chain of Thought - also Claude bitten Schritt fur Schritt zu denken - verbessert die Qualitat bei komplexen Aufgaben nachweislich.'
+          },
+          {
+            q: 'Was kann Claude NICHT?',
+            options: ['Code schreiben', 'Bilder analysieren', 'Bilder erzeugen', 'Texte ubersetzen'],
+            correct: 2,
+            explanation: 'Claude kann Bilder analysieren (multimodal), aber keine Bilder erzeugen. Dafur braucht man andere KI-Modelle wie DALL-E oder Midjourney.'
+          },
+          {
+            q: 'Woher kommt der Name "Claude"?',
+            options: ['Vom Grunder von Anthropic', 'Von Claude Shannon (Vater der Informationstheorie)', 'Von einem Comic-Charakter', 'Es ist ein Akronym'],
+            correct: 1,
+            explanation: 'Claude ist nach Claude Shannon benannt, dem Begrunder der Informationstheorie und einem der wichtigsten Mathematiker des 20. Jahrhunderts.'
+          }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'm3',
+    title: 'Claude Code',
+    desc: 'Claude Code installieren und nutzen lernen',
+    icon: '&#128421;',
+    lessons: [
+      {
+        id: 'l1', title: 'Was ist Claude Code?',
+        content: `<h2>Was ist Claude Code?</h2>
+<p>Claude Code ist ein <strong>agentisches Coding-Tool</strong> von Anthropic. Es lauft direkt in deinem Terminal und kann:</p>
+<ul style="margin-left:24px;margin-bottom:14px">
+  <li>Deinen Code lesen und verstehen</li>
+  <li>Dateien bearbeiten und erstellen</li>
+  <li>Terminal-Befehle ausfuhren</li>
+  <li>Git-Operationen durchfuhren</li>
+  <li>Im Internet suchen</li>
+</ul>
+<div class="highlight"><strong>Der Unterschied zu ChatGPT/Claude.ai:</strong> Claude Code arbeitet direkt in deinem Projekt. Es sieht deine Dateien, versteht den Kontext und kann Anderungen vornehmen &mdash; nicht nur Code-Snippets zeigen.</div>
+<h3>Wo kann man Claude Code nutzen?</h3>
+<ul style="margin-left:24px;margin-bottom:14px">
+  <li><strong>Terminal/CLI</strong> &mdash; die Hauptanwendung</li>
+  <li><strong>VS Code Extension</strong> &mdash; direkt in der IDE</li>
+  <li><strong>JetBrains Extension</strong> &mdash; fur IntelliJ, WebStorm etc.</li>
+  <li><strong>Desktop App</strong> &mdash; eigenstandige Anwendung</li>
+  <li><strong>Web App</strong> &mdash; claude.ai/code</li>
+</ul>
+<h3>Wofur ist Claude Code ideal?</h3>
+<p>Bugfixes, neue Features, Refactoring, Code-Erklarungen, Tests schreiben, Dokumentation erstellen &mdash; und vieles mehr!</p>`
+      },
+      {
+        id: 'l2', title: 'Installation & Setup',
+        content: `<h2>Installation & Setup</h2>
+<h3>Voraussetzungen</h3>
+<ul style="margin-left:24px;margin-bottom:14px">
+  <li><strong>Node.js 18+</strong> (prufe mit <code>node --version</code>)</li>
+  <li>Ein Terminal (PowerShell, Bash, Zsh)</li>
+  <li>Ein Anthropic-Konto</li>
+</ul>
+<h3>Installation</h3>
+<div class="example">npm install -g @anthropic-ai/claude-code</div>
+<p>Oder mit einem einzigen Befehl starten (ohne Installation):</p>
+<div class="example">npx @anthropic-ai/claude-code</div>
+<h3>Erster Start</h3>
+<div class="example">cd dein-projekt<br>claude</div>
+<p>Beim ersten Start wirst du aufgefordert, dich anzumelden. Danach kannst du sofort loslegen!</p>
+<h3>Authentifizierung</h3>
+<p>Es gibt mehrere Wege:</p>
+<ul style="margin-left:24px;margin-bottom:14px">
+  <li><strong>Anthropic Console</strong> &mdash; API-Key von console.anthropic.com</li>
+  <li><strong>Claude Pro/Max Abo</strong> &mdash; direkt uber dein Claude-Konto</li>
+  <li><strong>Amazon Bedrock</strong> &mdash; uber AWS</li>
+  <li><strong>Google Vertex AI</strong> &mdash; uber GCP</li>
+</ul>
+<div class="highlight"><strong>Tipp:</strong> Mit einem Claude Max-Abo bekommst du Claude Code inklusive!</div>`
+      },
+      {
+        id: 'l3', title: 'Erste Schritte im Terminal',
+        content: `<h2>Erste Schritte im Terminal</h2>
+<p>Sobald Claude Code lauft, bist du in einer interaktiven Session. Hier kannst du ganz normal tippen:</p>
+<div class="example"><strong>&gt;</strong> Erklare mir, was diese Datei macht: src/index.js</div>
+<p>Claude liest die Datei und erklart sie dir.</p>
+<h3>Dateien bearbeiten</h3>
+<div class="example"><strong>&gt;</strong> Fuege eine Login-Funktion hinzu die Email und Passwort pruft</div>
+<p>Claude plant die Anderung, zeigt dir den Plan und fuhrt ihn nach deiner Bestatigung aus.</p>
+<h3>Berechtigungssystem</h3>
+<p>Claude Code fragt dich, bevor es etwas tut. Es gibt verschiedene Modi:</p>
+<ul style="margin-left:24px;margin-bottom:14px">
+  <li><strong>Suggest</strong> &mdash; schlagt vor, du bestatigst alles</li>
+  <li><strong>Auto-edit</strong> &mdash; darf Dateien automatisch bearbeiten</li>
+  <li><strong>Full auto</strong> &mdash; darf alles automatisch (Vorsicht!)</li>
+</ul>
+<div class="highlight"><strong>Fur Anfanger:</strong> Bleib erstmal im Standard-Modus. So siehst du genau, was Claude vorhat, bevor es passiert.</div>
+<h3>Multi-Turn Konversation</h3>
+<p>Du kannst mit Claude hin- und hergehen wie in einem Chat. Es erinnert sich an den Kontext der Konversation.</p>`
+      },
+      {
+        id: 'l4', title: 'Wichtige Befehle & Slash-Commands',
+        content: `<h2>Wichtige Befehle & Slash-Commands</h2>
+<p>Claude Code hat eingebaute Befehle, die mit <code>/</code> beginnen:</p>
+<h3>Grundlegende Befehle</h3>
+<div class="example">/help &mdash; Hilfe anzeigen<br>/clear &mdash; Konversation leeren<br>/compact &mdash; Kontext komprimieren<br>/cost &mdash; Token-Verbrauch anzeigen</div>
+<h3>Nutzliche Workflows</h3>
+<div class="example">/review-pr &mdash; Pull Request reviewen<br>/commit &mdash; Anderungen committen</div>
+<h3>Tastenkurzel</h3>
+<ul style="margin-left:24px;margin-bottom:14px">
+  <li><strong>Esc</strong> &mdash; Aktuelle Aktion abbrechen</li>
+  <li><strong>Esc Esc</strong> &mdash; Zuruckspringen</li>
+  <li><strong>Tab</strong> &mdash; Autovervollstandigung</li>
+  <li><strong>Shift+Tab</strong> &mdash; Mehrzeilige Eingabe</li>
+</ul>
+<h3>Einstellungen</h3>
+<p>Wichtige Konfigurationsdateien:</p>
+<ul style="margin-left:24px;margin-bottom:14px">
+  <li><strong>CLAUDE.md</strong> &mdash; Projektspezifische Anweisungen (im Projektordner)</li>
+  <li><strong>~/.claude/settings.json</strong> &mdash; Globale Einstellungen</li>
+</ul>
+<div class="highlight"><strong>Pro-Tipp:</strong> Erstelle eine CLAUDE.md Datei in deinem Projekt mit Infos uber Tech-Stack, Konventionen und haufige Aufgaben. Claude Code liest sie automatisch!</div>`
+      },
+      {
+        id: 'l5', title: 'Quiz: Claude Code', type: 'quiz',
+        questions: [
+          {
+            q: 'Wie installiert man Claude Code?',
+            options: ['pip install claude', 'npm install -g @anthropic-ai/claude-code', 'brew install claude-code', 'Download von der Website'],
+            correct: 1,
+            explanation: 'Claude Code wird uber npm installiert: npm install -g @anthropic-ai/claude-code. Alternativ kann man es auch mit npx direkt ausfuhren.'
+          },
+          {
+            q: 'Wofur ist die CLAUDE.md Datei?',
+            options: ['Dokumentation fur den User', 'Projektspezifische Anweisungen fur Claude', 'Ein Changelog', 'API-Key Speicher'],
+            correct: 1,
+            explanation: 'Die CLAUDE.md-Datei enthalt projektspezifische Anweisungen, die Claude Code automatisch liest. Hier kannst du Tech-Stack, Konventionen und Regeln festlegen.'
+          },
+          {
+            q: 'Was macht der Befehl /compact?',
+            options: ['Loscht alle Dateien', 'Komprimiert den Konversations-Kontext', 'Minimiert das Terminal', 'Speichert die Session'],
+            correct: 1,
+            explanation: '/compact komprimiert den Kontext der aktuellen Konversation, um Platz fur neue Informationen zu schaffen, ohne die Session zu verlieren.'
+          },
+          {
+            q: 'Welcher Modus ist fur Anfanger empfohlen?',
+            options: ['Full Auto', 'Auto-edit', 'Standard/Suggest', 'Offline-Modus'],
+            correct: 2,
+            explanation: 'Der Standard/Suggest-Modus ist fur Anfanger ideal, weil Claude dir zeigt, was es vorhat, bevor es Anderungen durchfuhrt.'
+          }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'm4',
+    title: 'Cowork & Fortgeschritten',
+    desc: 'Cowork, Agents, MCP-Server und mehr',
+    icon: '&#128640;',
+    lessons: [
+      {
+        id: 'l1', title: 'Was ist Cowork?',
+        content: `<h2>Was ist Cowork?</h2>
+<p>Cowork ist ein Feature von Claude Code, bei dem Claude autonom an Aufgaben arbeitet &mdash; wie ein Teamkollege, der im Hintergrund seinen Job macht.</p>
+<h3>Wie funktioniert Cowork?</h3>
+<ol style="margin-left:24px;margin-bottom:14px">
+  <li>Du gibst Claude eine Aufgabe</li>
+  <li>Claude arbeitet selbststandig daran</li>
+  <li>Du kannst zwischendurch den Fortschritt prufen</li>
+  <li>Claude informiert dich, wenn es fertig ist oder Fragen hat</li>
+</ol>
+<div class="highlight"><strong>Analogie:</strong> Stell dir vor, du gibst einem Praktikanten eine Aufgabe, und er arbeitet still daran, wahrend du andere Dinge tust. Wenn er fertig ist oder nicht weiterkommt, meldet er sich bei dir.</div>
+<h3>Wann nutzt man Cowork?</h3>
+<ul style="margin-left:24px;margin-bottom:14px">
+  <li>Grosse Refactoring-Aufgaben</li>
+  <li>Tests schreiben fur eine ganze Codebasis</li>
+  <li>Dokumentation erstellen</li>
+  <li>Explorative Recherche</li>
+</ul>
+<h3>Cowork mit Plugins</h3>
+<p>Cowork-Sessions konnen Plugins verwenden, die spezialisierte Fahigkeiten bereitstellen &mdash; z.B. fur bestimmte Frameworks oder Tools.</p>`
+      },
+      {
+        id: 'l2', title: 'Agents und MCP-Server',
+        content: `<h2>Agents und MCP-Server</h2>
+<h3>Was sind Agents?</h3>
+<p>Agents sind KI-Assistenten, die eigenstandig Aufgaben erledigen konnen. Claude Code ist selbst ein Agent &mdash; er kann:</p>
+<ul style="margin-left:24px;margin-bottom:14px">
+  <li>Dateien lesen und bearbeiten</li>
+  <li>Befehle ausfuhren</li>
+  <li>Im Internet suchen</li>
+  <li>Sub-Agents starten (fur parallele Aufgaben)</li>
+</ul>
+<h3>Was ist MCP?</h3>
+<p><strong>Model Context Protocol (MCP)</strong> ist ein offener Standard von Anthropic. Er ermoglicht es KI-Modellen, mit externen Tools und Datenquellen zu kommunizieren.</p>
+<div class="highlight"><strong>Einfach gesagt:</strong> MCP ist wie ein USB-Standard fur KI-Tools. Einmal entwickelt, funktioniert ein MCP-Server mit jedem kompatiblen KI-System.</div>
+<h3>Beispiele fur MCP-Server</h3>
+<ul style="margin-left:24px;margin-bottom:14px">
+  <li><strong>Filesystem</strong> &mdash; Dateizugriff</li>
+  <li><strong>GitHub</strong> &mdash; Repository-Verwaltung</li>
+  <li><strong>Slack</strong> &mdash; Nachrichten senden/lesen</li>
+  <li><strong>Datenbanken</strong> &mdash; SQL/NoSQL-Zugriff</li>
+  <li><strong>Browser</strong> &mdash; Web-Automatisierung</li>
+</ul>
+<p>MCP-Server werden in der Claude Code Konfiguration eingerichtet und stehen dann in jeder Session zur Verfugung.</p>`
+      },
+      {
+        id: 'l3', title: 'CLAUDE.md & Projekt-Konfiguration',
+        content: `<h2>CLAUDE.md & Projekt-Konfiguration</h2>
+<p>Die CLAUDE.md-Datei ist das Herzstuck der Konfiguration. Sie sagt Claude Code, wie es sich in deinem Projekt verhalten soll.</p>
+<h3>Wo liegt CLAUDE.md?</h3>
+<ul style="margin-left:24px;margin-bottom:14px">
+  <li><strong>Projektordner/CLAUDE.md</strong> &mdash; Projektspezifisch (fur alle im Team)</li>
+  <li><strong>~/.claude/CLAUDE.md</strong> &mdash; Global (fur alle Projekte)</li>
+</ul>
+<h3>Was gehort rein?</h3>
+<div class="example"># Projekt: Meine Web-App<br><br>## Tech-Stack<br>- Frontend: React + TypeScript<br>- Backend: Node.js + Express<br>- Datenbank: PostgreSQL<br><br>## Konventionen<br>- Verwende funktionale Komponenten<br>- Tests mit Jest + Testing Library<br>- Commit-Messages auf Englisch<br><br>## Wichtige Befehle<br>- npm run dev &mdash; Entwicklungsserver<br>- npm test &mdash; Tests ausfuhren</div>
+<h3>settings.json</h3>
+<p>Fur fortgeschrittene Einstellungen gibt es <code>~/.claude/settings.json</code> und <code>.claude/settings.json</code> (pro Projekt). Hier konfiguriert man z.B.:</p>
+<ul style="margin-left:24px;margin-bottom:14px">
+  <li>Erlaubte/verbotene Befehle</li>
+  <li>MCP-Server</li>
+  <li>Hooks (automatische Aktionen)</li>
+</ul>`
+      },
+      {
+        id: 'l4', title: 'Workflows & Automatisierung',
+        content: `<h2>Workflows & Automatisierung</h2>
+<p>Mit Claude Code kannst du wiederkehrende Aufgaben automatisieren und eigene Workflows erstellen.</p>
+<h3>Hooks</h3>
+<p>Hooks sind Shell-Befehle, die automatisch bei bestimmten Events ausfuhrt werden:</p>
+<div class="example">// In settings.json<br>{<br>  "hooks": {<br>    "PreToolUse": [<br>      { "matcher": "Edit", "command": "echo 'Datei wird bearbeitet'" }<br>    ]<br>  }<br>}</div>
+<h3>Custom Slash Commands (Skills)</h3>
+<p>Du kannst eigene Slash-Commands erstellen als Markdown-Dateien:</p>
+<div class="example">// .claude/commands/deploy.md<br>Fuhre folgende Schritte aus:<br>1. Tests ausfuhren<br>2. Build erstellen<br>3. Auf Production deployen</div>
+<p>Dann nutzt du es mit: <code>/project:deploy</code></p>
+<h3>Claude Code in CI/CD</h3>
+<p>Claude Code kann auch in automatisierten Pipelines laufen:</p>
+<ul style="margin-left:24px;margin-bottom:14px">
+  <li>Automatische Code-Reviews in PRs</li>
+  <li>Issue-Bearbeitung</li>
+  <li>Dokumentations-Updates</li>
+</ul>
+<div class="highlight"><strong>Zusammenfassung:</strong> Claude Code ist nicht nur ein Chat-Tool &mdash; es ist eine Plattform fur KI-gestutzte Softwareentwicklung!</div>`
+      },
+      {
+        id: 'l5', title: 'Quiz: Fortgeschrittene Konzepte', type: 'quiz',
+        questions: [
+          {
+            q: 'Was macht Cowork in Claude Code?',
+            options: ['Verbindet mehrere Computer', 'Claude arbeitet autonom an Aufgaben im Hintergrund', 'Erstellt eine Videokonferenz', 'Synchronisiert Code mit der Cloud'],
+            correct: 1,
+            explanation: 'Cowork lasst Claude autonom an Aufgaben arbeiten - wie ein Teamkollege im Hintergrund. Du kannst den Fortschritt prufen und Claude meldet sich bei Fragen.'
+          },
+          {
+            q: 'Was ist MCP (Model Context Protocol)?',
+            options: ['Ein Programmiersprachen-Standard', 'Ein offener Standard fur KI-Tool-Kommunikation', 'Ein Verschlusselungsprotokoll', 'Ein Chat-Protokoll'],
+            correct: 1,
+            explanation: 'MCP ist ein offener Standard von Anthropic, der es KI-Modellen ermoglicht, mit externen Tools und Datenquellen zu kommunizieren - wie ein USB-Standard fur KI.'
+          },
+          {
+            q: 'Wo definiert man projektspezifische Regeln fur Claude Code?',
+            options: ['In package.json', 'In CLAUDE.md im Projektordner', 'In .gitignore', 'In der Kommandozeile'],
+            correct: 1,
+            explanation: 'Die CLAUDE.md-Datei im Projektordner enthalt projektspezifische Anweisungen wie Tech-Stack, Konventionen und wichtige Befehle.'
+          },
+          {
+            q: 'Was sind Hooks in Claude Code?',
+            options: ['Git-Branches', 'Shell-Befehle die bei bestimmten Events ausfuhrt werden', 'Tastenkombinationen', 'Debugging-Werkzeuge'],
+            correct: 1,
+            explanation: 'Hooks sind Shell-Befehle, die automatisch bei bestimmten Events (z.B. vor einer Dateibearbeitung) ausgefuhrt werden. Sie werden in settings.json konfiguriert.'
+          }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'm5',
+    title: 'KI & Recht',
+    desc: 'Rechtliche Grundlagen: EU AI Act, Datenschutz, Urheberrecht',
+    icon: '&#9878;',
+    lessons: [
+      {
+        id: 'l1', title: 'Der EU AI Act',
+        content: `<h2>Der EU AI Act</h2>
+<p>Der <strong>EU AI Act</strong> (KI-Verordnung) ist das weltweit erste umfassende KI-Gesetz. Es trat 2024 in Kraft und wird schrittweise bis 2026 umgesetzt.</p>
+<h3>Risikobasierter Ansatz</h3>
+<p>Der AI Act teilt KI-Systeme in vier Risikokategorien ein:</p>
+<ul style="margin-left:24px;margin-bottom:14px">
+  <li><strong>Inakzeptables Risiko</strong> &mdash; Verboten! Z.B. Social Scoring, manipulative KI, biometrische Uberwachung in Echtzeit</li>
+  <li><strong>Hohes Risiko</strong> &mdash; Strenge Auflagen. Z.B. KI in Personalauswahl, Kreditvergabe, Justiz, Medizin</li>
+  <li><strong>Begrenztes Risiko</strong> &mdash; Transparenzpflicht. Z.B. Chatbots mussen als KI erkennbar sein</li>
+  <li><strong>Minimales Risiko</strong> &mdash; Keine Einschrankungen. Z.B. Spam-Filter, Spiele-KI</li>
+</ul>
+<div class="highlight"><strong>Wichtig fur Unternehmen:</strong> Wenn ihr KI einsetzt, musst ihr pruefen, in welche Kategorie euer Anwendungsfall fallt. Bei hohem Risiko sind Dokumentation, Qualitatsmanagement und menschliche Aufsicht Pflicht.</div>
+<h3>Strafen</h3>
+<p>Bei Verstossen drohen Bussgelder bis zu <strong>35 Millionen Euro</strong> oder 7% des weltweiten Jahresumsatzes.</p>`
+      },
+      {
+        id: 'l2', title: 'KI & Datenschutz (DSGVO)',
+        content: `<h2>KI & Datenschutz (DSGVO)</h2>
+<p>Die DSGVO gilt auch fur KI-Anwendungen. Wer personenbezogene Daten mit KI verarbeitet, muss die Datenschutzregeln einhalten.</p>
+<h3>Wichtige Grundsatze</h3>
+<ul style="margin-left:24px;margin-bottom:14px">
+  <li><strong>Rechtsgrundlage</strong> &mdash; Du brauchst eine Rechtsgrundlage fur die Datenverarbeitung (Einwilligung, Vertrag oder berechtigtes Interesse)</li>
+  <li><strong>Zweckbindung</strong> &mdash; Daten durfen nur fur den angegebenen Zweck verwendet werden</li>
+  <li><strong>Datenminimierung</strong> &mdash; Nur die Daten erheben, die wirklich notig sind</li>
+  <li><strong>Transparenz</strong> &mdash; Betroffene mussen informiert werden</li>
+</ul>
+<h3>KI-spezifische DSGVO-Themen</h3>
+<p><strong>Automatisierte Entscheidungen (Art. 22):</strong> Personen haben das Recht, nicht einer rein automatisierten Entscheidung unterworfen zu werden, die erhebliche Auswirkungen hat.</p>
+<div class="highlight"><strong>Praxistipp:</strong> Wenn ihr Claude oder andere KI-Tools im Unternehmen nutzt: Prueft, ob personenbezogene Daten an den Anbieter ubermittelt werden. Schliesst ggf. einen Auftragsverarbeitungsvertrag (AVV) ab.</div>
+<p><strong>Datenschutzfolgenabschatzung:</strong> Bei hohem Risiko fur die Rechte Betroffener ist eine DSFA Pflicht &mdash; besonders bei Profiling oder systematischer Uberwachung.</p>`
+      },
+      {
+        id: 'l3', title: 'KI & Urheberrecht',
+        content: `<h2>KI & Urheberrecht</h2>
+<p>Das Urheberrecht rund um KI ist eines der aktuellsten und umstrittensten Rechtsthemen.</p>
+<h3>Drei zentrale Fragen</h3>
+<p><strong>1. Durfen KI-Modelle mit urheberrechtlich geschutzten Werken trainiert werden?</strong></p>
+<p>Der EU AI Act sieht vor, dass Training mit geschutzten Inhalten unter bestimmten Bedingungen erlaubt ist (Text & Data Mining). Rechteinhaber konnen dem aber widersprechen (Opt-out).</p>
+<p><strong>2. Sind KI-generierte Inhalte urheberrechtlich geschutzt?</strong></p>
+<p>Nach aktuellem Recht: <strong>Nein</strong>, rein KI-generierte Werke geniessen keinen Urheberrechtsschutz, da ein menschlicher Schopfer fehlt. Wenn ein Mensch aber wesentliche kreative Entscheidungen trifft, kann ein Schutz bestehen.</p>
+<p><strong>3. Haften Nutzer fur KI-Ausgaben?</strong></p>
+<p>Ja! Wer KI-generierte Inhalte veroffentlicht, ist dafur verantwortlich. Wenn Claude einen Text erstellt, der Rechte Dritter verletzt, haftet der Nutzer.</p>
+<div class="highlight"><strong>Unternehmens-Tipp:</strong> Erstellt klare Richtlinien fur die Nutzung von KI-generierten Inhalten. Prueft vor Veroffentlichung auf mogliche Urheberrechtsverletzungen.</div>`
+      },
+      {
+        id: 'l4', title: 'KI-Richtlinien im Unternehmen',
+        content: `<h2>KI-Richtlinien im Unternehmen</h2>
+<p>Jedes Unternehmen, das KI einsetzt, sollte eine interne KI-Richtlinie (AI Policy) haben.</p>
+<h3>Was gehort in eine KI-Richtlinie?</h3>
+<ul style="margin-left:24px;margin-bottom:14px">
+  <li><strong>Erlaubte Tools</strong> &mdash; Welche KI-Tools duerfen genutzt werden?</li>
+  <li><strong>Datenschutz</strong> &mdash; Welche Daten duerfen in KI-Tools eingegeben werden?</li>
+  <li><strong>Vertraulichkeit</strong> &mdash; Keine internen Geschaftsgeheimnisse in offentliche KI-Tools!</li>
+  <li><strong>Qualitatskontrollen</strong> &mdash; Wie werden KI-Ausgaben gepruft?</li>
+  <li><strong>Kennzeichnung</strong> &mdash; Mussen KI-generierte Inhalte gekennzeichnet werden?</li>
+  <li><strong>Verantwortlichkeiten</strong> &mdash; Wer ist Ansprechpartner fur KI-Themen?</li>
+</ul>
+<h3>Do's & Don'ts</h3>
+<div class="example"><strong>DO:</strong><br>- KI als Assistenz nutzen, Ergebnisse prufen<br>- Allgemeine Fragen und offentliche Infos eingeben<br>- KI-Nutzung transparent kommunizieren<br><br><strong>DON'T:</strong><br>- Kundendaten oder Passworter in KI-Tools eingeben<br>- KI-Ausgaben ungeprfut ubernehmen<br>- KI fur rechtlich bindende Entscheidungen allein nutzen</div>
+<div class="highlight"><strong>Empfehlung:</strong> Beginnt mit einer einfachen Richtlinie und entwickelt sie weiter. Wichtiger als Perfektion ist, dass uberhaupt Regeln existieren!</div>`
+      },
+      {
+        id: 'l5', title: 'Quiz: KI & Recht', type: 'quiz',
+        questions: [
+          {
+            q: 'In welche Kategorie fallt ein KI-System fur Social Scoring laut EU AI Act?',
+            options: ['Minimales Risiko', 'Begrenztes Risiko', 'Hohes Risiko', 'Inakzeptables Risiko (verboten)'],
+            correct: 3,
+            explanation: 'Social Scoring durch KI ist nach dem EU AI Act verboten und fallt in die Kategorie "inakzeptables Risiko".'
+          },
+          {
+            q: 'Sind rein KI-generierte Texte nach aktuellem EU-Recht urheberrechtlich geschutzt?',
+            options: ['Ja, immer', 'Ja, wenn die KI "kreativ" war', 'Nein, da kein menschlicher Schopfer', 'Nur bei kommerzieller Nutzung'],
+            correct: 2,
+            explanation: 'Rein KI-generierte Werke geniessen nach aktuellem Recht keinen Urheberrechtsschutz, da ein menschlicher Schopfer fehlt.'
+          },
+          {
+            q: 'Was verlangt Art. 22 DSGVO bei automatisierten Entscheidungen?',
+            options: ['Automatisierte Entscheidungen sind immer erlaubt', 'Personen duerfen nicht rein automatisierten Entscheidungen unterworfen werden', 'Nur Unternehmen uber 500 Mitarbeiter betroffen', 'KI-Entscheidungen sind von der DSGVO ausgenommen'],
+            correct: 1,
+            explanation: 'Art. 22 DSGVO gibt Personen das Recht, nicht einer rein automatisierten Entscheidung mit erheblichen Auswirkungen unterworfen zu werden.'
+          },
+          {
+            q: 'Was sollte NICHT in ein offentliches KI-Tool eingegeben werden?',
+            options: ['Allgemeine Wissensfragen', 'Offentlich verfugbare Informationen', 'Interne Kundendaten und Geschaftsgeheimnisse', 'Fragen zur Programmierung'],
+            correct: 2,
+            explanation: 'Interne Kundendaten und Geschaftsgeheimnisse duerfen nie in offentliche KI-Tools eingegeben werden - sie konnten in Trainingsdaten landen oder gespeichert werden.'
+          }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'm6',
+    title: 'KI im Berufsalltag',
+    desc: 'Praktische KI-Anwendungen fur Teams und Unternehmen',
+    icon: '&#128188;',
+    lessons: [
+      {
+        id: 'l1', title: 'KI fur E-Mails & Kommunikation',
+        content: `<h2>KI fur E-Mails & Kommunikation</h2>
+<p>Eine der einfachsten und wirkungsvollsten KI-Anwendungen im Buro: Kommunikation verbessern.</p>
+<h3>E-Mails schreiben</h3>
+<p>Claude kann dir helfen, professionelle E-Mails zu verfassen &mdash; schneller und in besserem Stil:</p>
+<div class="example"><strong>Prompt:</strong> &quot;Schreibe eine hofliche E-Mail an Herrn Muller. Ich muss den Liefertermin um 2 Wochen verschieben, weil das Material noch nicht da ist. Biete eine Entschadigung an.&quot;</div>
+<p>Claude erstellt eine professionelle E-Mail, die du dann nur noch anpassen musst.</p>
+<h3>Meeting-Zusammenfassungen</h3>
+<p>Nach Meetings kannst du Notizen oder Transkripte an Claude geben:</p>
+<div class="example"><strong>Prompt:</strong> &quot;Fasse diese Meeting-Notizen zusammen. Erstelle eine Liste der Action Items mit Verantwortlichen und Deadlines.&quot;</div>
+<h3>Ubersetzungen</h3>
+<p>Claude kann Texte nicht nur ubersetzen, sondern auch den Ton anpassen &mdash; z.B. formell fur Geschaftspartner oder locker fur interne Kommunikation.</p>
+<div class="highlight"><strong>Tipp:</strong> Gib Claude den Kontext! &quot;Ubersetze ins Englische fur einen formellen Geschaftsbrief an einen japanischen Partner&quot; liefert deutlich bessere Ergebnisse als nur &quot;Ubersetze ins Englische&quot;.</div>`
+      },
+      {
+        id: 'l2', title: 'KI fur Recherche & Analyse',
+        content: `<h2>KI fur Recherche & Analyse</h2>
+<p>KI kann langwierige Recherche- und Analyseaufgaben massiv beschleunigen.</p>
+<h3>Dokumente analysieren</h3>
+<p>Claude kann lange Dokumente lesen und gezielt Informationen extrahieren:</p>
+<div class="example"><strong>Prompt:</strong> &quot;Analysiere diesen 50-seitigen Vertrag und liste alle Klauseln auf, die Fristen oder Kundigungsbedingungen enthalten.&quot;</div>
+<h3>Marktrecherche</h3>
+<p>Statt stundenlang zu googlen, kannst du Claude bitten, vorhandene Informationen zu strukturieren:</p>
+<div class="example"><strong>Prompt:</strong> &quot;Was sind die wichtigsten Trends im Bereich [Branche] 2025? Erstelle eine SWOT-Analyse fur ein mittelstandisches Unternehmen in diesem Bereich.&quot;</div>
+<h3>Daten aufbereiten</h3>
+<p>Claude kann unstrukturierte Daten in Tabellen umwandeln, CSV-Dateien analysieren und Zusammenfassungen erstellen.</p>
+<div class="highlight"><strong>Wichtig:</strong> Claude kann keine Live-Daten abrufen (es sei denn per Tool). Prufe immer, ob die Informationen aktuell und korrekt sind. Claude kann halluzinieren &mdash; also Dinge erfinden!</div>`
+      },
+      {
+        id: 'l3', title: 'KI fur Kreativarbeit',
+        content: `<h2>KI fur Kreativarbeit</h2>
+<p>KI ist ein leistungsfahiger Kreativpartner &mdash; vom Brainstorming bis zur Ausarbeitung.</p>
+<h3>Brainstorming</h3>
+<p>Claude eignet sich hervorragend als Sparringspartner fur Ideen:</p>
+<div class="example"><strong>Prompt:</strong> &quot;Wir planen einen Social-Media-Auftritt fur unser Handwerksunternehmen. Gib mir 10 kreative Content-Ideen, die authentisch wirken und unsere Expertise zeigen.&quot;</div>
+<h3>Texte erstellen</h3>
+<ul style="margin-left:24px;margin-bottom:14px">
+  <li>Blog-Artikel und Newsletter</li>
+  <li>Social-Media-Posts</li>
+  <li>Produktbeschreibungen</li>
+  <li>Prasentationstexte</li>
+</ul>
+<h3>Feedback & Verbesserung</h3>
+<p>Du hast bereits einen Entwurf? Claude kann ihn verbessern:</p>
+<div class="example"><strong>Prompt:</strong> &quot;Hier ist mein Entwurf fur eine Produktseite. Verbessere den Text: mach ihn ueberzeugender, kuerzer und fuge einen Call-to-Action hinzu.&quot;</div>
+<div class="highlight"><strong>Denke daran:</strong> KI-generierte Texte sollten immer von einem Menschen gegengelesen werden. Sie sind ein Entwurf, kein fertiges Produkt. Deine Expertise und dein Urteil machen den Unterschied!</div>`
+      },
+      {
+        id: 'l4', title: 'KI-Tools im Team einfuhren',
+        content: `<h2>KI-Tools im Team einfuhren</h2>
+<p>Die Einfuhrung von KI in ein Team erfordert mehr als nur ein Tool-Abo. Hier ist ein bewahrter Ansatz:</p>
+<h3>Schritt 1: Pilotprojekt</h3>
+<p>Starte klein! Wahle 2-3 Personen und einen konkreten Anwendungsfall:</p>
+<ul style="margin-left:24px;margin-bottom:14px">
+  <li>E-Mail-Entwurfe beschleunigen</li>
+  <li>Meeting-Protokolle automatisieren</li>
+  <li>Code-Reviews unterstutzen</li>
+</ul>
+<h3>Schritt 2: Schulung</h3>
+<p>Investiere in Prompt-Training. Die Qualitat der KI-Nutzung hangt direkt von den Prompting-Fahigkeiten ab.</p>
+<h3>Schritt 3: Richtlinien aufstellen</h3>
+<p>Definiere klare Regeln (siehe Modul &quot;KI &amp; Recht&quot;):</p>
+<ul style="margin-left:24px;margin-bottom:14px">
+  <li>Welche Daten duerfen in KI-Tools?</li>
+  <li>Wie werden Ergebnisse geprueft?</li>
+  <li>Wer ist verantwortlich?</li>
+</ul>
+<h3>Schritt 4: Skalieren & Messen</h3>
+<p>Wenn das Pilotprojekt funktioniert, weite es aus. Messe den Erfolg:</p>
+<div class="example"><strong>Metriken:</strong><br>- Zeitersparnis pro Woche<br>- Qualitat der Ergebnisse<br>- Nutzerzufriedenheit im Team<br>- Anzahl der Anwendungsfalle</div>
+<div class="highlight"><strong>Kulturwandel:</strong> KI-Einfuhrung ist auch Change-Management. Nehmt Bedenken ernst, feiert Erfolge und schafft einen sicheren Raum zum Experimentieren.</div>`
+      },
+      {
+        id: 'l5', title: 'Quiz: KI im Berufsalltag', type: 'quiz',
+        questions: [
+          {
+            q: 'Was ist der wichtigste Tipp beim Nutzen von KI fur E-Mails?',
+            options: ['KI blind vertrauen', 'Kontext und gewunschten Ton angeben', 'Moglichst kurze Prompts verwenden', 'Immer auf Englisch prompten'],
+            correct: 1,
+            explanation: 'Je mehr Kontext du gibst (Empfanger, Ton, Situation), desto besser wird das Ergebnis. Claude kann formell, locker oder diplomatisch schreiben - aber nur wenn du es sagst.'
+          },
+          {
+            q: 'Was ist ein guter erster Schritt bei der KI-Einfuhrung im Team?',
+            options: ['Sofort fur alle verpflichtend machen', 'Ein Pilotprojekt mit 2-3 Personen', 'Alle KI-Tools verbieten bis man mehr weiss', 'Nur die IT-Abteilung nutzen lassen'],
+            correct: 1,
+            explanation: 'Ein Pilotprojekt mit wenigen Personen und einem konkreten Anwendungsfall ist der bewahrte Ansatz. So lernt man ohne grosses Risiko.'
+          },
+          {
+            q: 'Warum sollte man KI-generierte Texte immer gegenlesen?',
+            options: ['Weil KI nie gute Texte schreibt', 'Weil KI halluzinieren und Fehler machen kann', 'Weil es gesetzlich vorgeschrieben ist', 'Weil KI nur auf Englisch gut schreibt'],
+            correct: 1,
+            explanation: 'KI kann halluzinieren (Fakten erfinden), Kontext falsch verstehen oder unpassende Formulierungen wahlen. Menschliche Qualitaetskontrolle bleibt essenziell.'
+          },
+          {
+            q: 'Welche Metrik hilft bei der Bewertung des KI-Einsatzes im Team?',
+            options: ['Anzahl der Prompts pro Tag', 'Zeitersparnis pro Woche', 'Grosse des KI-Modells', 'Anzahl der Fehler der KI'],
+            correct: 1,
+            explanation: 'Zeitersparnis ist eine der wichtigsten Metriken. Daneben zahlen Ergebnisqualitat und Nutzerzufriedenheit.'
+          }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'm7',
+    title: 'Fortgeschrittenes Prompting',
+    desc: 'Profi-Techniken fur maximale KI-Produktivitat',
+    icon: '&#127775;',
+    lessons: [
+      {
+        id: 'l1', title: 'System-Prompts meistern',
+        content: `<h2>System-Prompts meistern</h2>
+<p>System-Prompts sind Anweisungen, die das gesamte Verhalten der KI fur eine Konversation festlegen. Sie sind das mach tigste Werkzeug fur konsistente Ergebnisse.</p>
+<h3>Aufbau eines guten System-Prompts</h3>
+<div class="example"><strong>Rolle:</strong> Du bist ein erfahrener Marketing-Berater fur KMU.<br><br><strong>Kontext:</strong> Der Nutzer leitet ein 20-Personen-Handwerksunternehmen in Suddeutschland.<br><br><strong>Stil:</strong> Antworte praxisnah, keine Buzzwords. Gib konkrete, umsetzbare Tipps.<br><br><strong>Format:</strong> Nutze Aufzahlungen und halte Antworten unter 300 Worter.<br><br><strong>Einschrankungen:</strong> Empfehle keine Massnahmen die uber 1000 Euro kosten.</div>
+<h3>Warum System-Prompts?</h3>
+<ul style="margin-left:24px;margin-bottom:14px">
+  <li>Konsistente Antworten uber die gesamte Konversation</li>
+  <li>Weniger Wiederholung in jedem einzelnen Prompt</li>
+  <li>Definiert Grenzen und Erwartungen klar</li>
+</ul>
+<div class="highlight"><strong>In Claude Code:</strong> System-Prompts werden automatisch aus der CLAUDE.md-Datei geladen. Fur die API nutzt du den <code>system</code>-Parameter.</div>`
+      },
+      {
+        id: 'l2', title: 'Prompt-Patterns',
+        content: `<h2>Prompt-Patterns</h2>
+<p>Es gibt bewahrte Muster (Patterns), die fur bestimmte Aufgaben besonders gut funktionieren:</p>
+<h3>1. Few-Shot Prompting</h3>
+<p>Gib 2-3 Beispiele, damit Claude das Muster versteht:</p>
+<div class="example"><strong>Prompt:</strong> Kategorisiere Kundenfeedback.<br><br>Beispiel 1: &quot;Super schnelle Lieferung!&quot; &rarr; Positiv, Logistik<br>Beispiel 2: &quot;Produkt war kaputt&quot; &rarr; Negativ, Qualitat<br><br>Jetzt kategorisiere: &quot;Toller Kundenservice, hat mir sofort geholfen&quot;</div>
+<h3>2. Tree of Thought</h3>
+<p>Lass Claude mehrere Losungsansatze parallel durchdenken:</p>
+<div class="example">&quot;Denke uber 3 verschiedene Ansatze fur dieses Problem nach. Bewerte jeden Ansatz und wahle dann den besten aus.&quot;</div>
+<h3>3. Persona-Pattern</h3>
+<p>Lass Claude aus verschiedenen Perspektiven antworten:</p>
+<div class="example">&quot;Bewerte diesen Businessplan aus 3 Perspektiven: als Investor, als Kunde, als Mitbewerber.&quot;</div>
+<h3>4. Critic-Pattern</h3>
+<p>Lass Claude seine eigene Antwort kritisch hinterfragen:</p>
+<div class="example">&quot;Erstelle einen Vorschlag, dann prufe ihn kritisch auf Schwachen und verbessere ihn.&quot;</div>
+<div class="highlight"><strong>Pro-Tipp:</strong> Kombiniere Patterns! Z.B. Few-Shot + Chain of Thought fur maximale Qualitat.</div>`
+      },
+      {
+        id: 'l3', title: 'Strukturierte Ausgaben',
+        content: `<h2>Strukturierte Ausgaben</h2>
+<p>Fur Automatisierung und Weiterverarbeitung brauchst du konsistente, strukturierte Antworten.</p>
+<h3>JSON-Ausgaben</h3>
+<div class="example"><strong>Prompt:</strong> &quot;Analysiere diese Bewerbung und gib das Ergebnis als JSON zuruck mit den Feldern: name, staerken (Array), schwaechen (Array), eignung_score (1-10), empfehlung (string).&quot;</div>
+<h3>Tabellen</h3>
+<div class="example"><strong>Prompt:</strong> &quot;Vergleiche diese 5 Tools in einer Markdown-Tabelle. Spalten: Name, Preis, Vorteile, Nachteile, Bewertung.&quot;</div>
+<h3>Templates</h3>
+<p>Erstelle wiederverwendbare Prompt-Templates fur haufige Aufgaben:</p>
+<div class="example"><strong>Template Kundenanalyse:</strong><br><br>Analysiere den folgenden Kunden:<br>- Branche: [BRANCHE]<br>- Grosse: [MITARBEITERZAHL]<br>- Problem: [HAUPTPROBLEM]<br><br>Erstelle:<br>1. Bedarfsanalyse (3 Punkte)<br>2. Losungsvorschlag<br>3. Nachste Schritte</div>
+<div class="highlight"><strong>Automatisierung:</strong> Strukturierte Ausgaben konnen direkt von anderen Programmen weiterverarbeitet werden. Das ist die Brucke zwischen KI und Automatisierung!</div>`
+      },
+      {
+        id: 'l4', title: 'Grenzen und Fehlerquellen',
+        content: `<h2>Grenzen und Fehlerquellen</h2>
+<p>Um KI effektiv zu nutzen, musst du auch ihre Schwachen kennen.</p>
+<h3>Halluzinationen</h3>
+<p>KI erfindet manchmal Fakten, Quellen oder Daten. Das passiert besonders bei:</p>
+<ul style="margin-left:24px;margin-bottom:14px">
+  <li>Spezifischen Zahlen und Statistiken</li>
+  <li>Zitaten und Quellenangaben</li>
+  <li>Historischen Details</li>
+  <li>Nischenwissen</li>
+</ul>
+<div class="highlight"><strong>Regel:</strong> Je spezifischer und faktenbasierter die Antwort sein soll, desto wichtiger ist die Verifizierung!</div>
+<h3>Bias (Voreingenommenheit)</h3>
+<p>KI-Modelle konnen Vorurteile aus den Trainingsdaten ubernehmen. Sei besonders aufmerksam bei:</p>
+<ul style="margin-left:24px;margin-bottom:14px">
+  <li>Personalentscheidungen</li>
+  <li>Kundenklassifizierung</li>
+  <li>Kulturellen Themen</li>
+</ul>
+<h3>Kontextlimits</h3>
+<p>Auch grosse Kontextfenster haben Grenzen. Bei sehr langen Dokumenten kann die Qualitat in der Mitte abnehmen (&quot;Lost in the Middle&quot;-Effekt).</p>
+<h3>Tipps gegen Fehler</h3>
+<ul style="margin-left:24px;margin-bottom:14px">
+  <li>Bitte Claude, unsichere Antworten zu kennzeichnen</li>
+  <li>Stelle Kontrollfragen (&quot;Bist du dir sicher?&quot;)</li>
+  <li>Nutze mehrere Durchlaufe und vergleiche</li>
+  <li>Prufe wichtige Fakten immer manuell</li>
+</ul>`
+      },
+      {
+        id: 'l5', title: 'Quiz: Fortgeschrittenes Prompting', type: 'quiz',
+        questions: [
+          {
+            q: 'Was ist Few-Shot Prompting?',
+            options: ['Moglichst wenig Text im Prompt', 'Dem Modell 2-3 Beispiele geben', 'Nur ja/nein Fragen stellen', 'Den Prompt in Englisch schreiben'],
+            correct: 1,
+            explanation: 'Few-Shot Prompting bedeutet, dem Modell einige Beispiele (Shots) zu geben, damit es das gewunschte Muster erkennt und anwenden kann.'
+          },
+          {
+            q: 'Wann ist Verifizierung von KI-Antworten besonders wichtig?',
+            options: ['Bei kreativen Texten', 'Bei spezifischen Fakten und Zahlen', 'Bei Ubersetzungen', 'Bei Code-Formatierung'],
+            correct: 1,
+            explanation: 'KI halluziniert am haufigsten bei spezifischen Zahlen, Statistiken, Zitaten und Quellenangaben. Diese sollten immer verifiziert werden.'
+          },
+          {
+            q: 'Was ist der "Lost in the Middle"-Effekt?',
+            options: ['KI vergisst den Anfang eines Gesprach', 'Bei langen Dokumenten sinkt die Qualitat in der Mitte', 'KI verliert den Uberblick bei vielen Nutzern', 'Ein Fehler beim Speichern'],
+            correct: 1,
+            explanation: 'Der "Lost in the Middle"-Effekt beschreibt, dass LLMs bei sehr langen Kontexten Informationen in der Mitte schlechter verarbeiten als am Anfang und Ende.'
+          },
+          {
+            q: 'Welches Prompt-Pattern lasst die KI verschiedene Perspektiven einnehmen?',
+            options: ['Few-Shot Pattern', 'Tree of Thought', 'Persona-Pattern', 'Critic-Pattern'],
+            correct: 2,
+            explanation: 'Das Persona-Pattern lasst Claude aus verschiedenen Perspektiven antworten - z.B. als Investor, Kunde und Mitbewerber gleichzeitig.'
+          }
+        ]
+      }
+    ]
+  }
+];
+
+// ===== GAMIFICATION DATA =====
+const LEVELS = [
+  { xp: 0, title: 'KI-Neuling' },
+  { xp: 100, title: 'Neugieriger Geist' },
+  { xp: 250, title: 'Prompt-Lehrling' },
+  { xp: 450, title: 'Daten-Entdecker' },
+  { xp: 700, title: 'Code-Padawan' },
+  { xp: 1000, title: 'Claude-Kenner' },
+  { xp: 1400, title: 'KI-Praktiker' },
+  { xp: 1900, title: 'Terminal-Ninja' },
+  { xp: 2500, title: 'Agent-Architektin' },
+  { xp: 3200, title: 'Prompt-Ingenieur' },
+  { xp: 4000, title: 'MCP-Spezialistin' },
+  { xp: 5000, title: 'Cowork-Profi' },
+  { xp: 6200, title: 'KI-Architektin' },
+  { xp: 7600, title: 'Claude-Flusterer' },
+  { xp: 9200, title: 'Code-Magierin' },
+  { xp: 11000, title: 'KI-Veteranin' },
+  { xp: 13000, title: 'Anthropic-Botschafterin' },
+  { xp: 15500, title: 'Tech-Visionarin' },
+  { xp: 18500, title: 'KI-Meisterin' },
+  { xp: 22000, title: 'Claude-Grossmeisterin' }
+];
+
+const ACHIEVEMENTS = [
+  { id: 'first_lesson', icon: '&#128218;', name: 'Erste Lektion', desc: 'Schliesse deine erste Lektion ab', check: s => s.lessonsCompleted >= 1 },
+  { id: 'first_quiz', icon: '&#127891;', name: 'Quiz-Debut', desc: 'Bestehe dein erstes Quiz', check: s => s.quizzesPassed >= 1 },
+  { id: 'five_lessons', icon: '&#128214;', name: 'Wissbegierig', desc: 'Schliesse 5 Lektionen ab', check: s => s.lessonsCompleted >= 5 },
+  { id: 'perfect_quiz', icon: '&#127775;', name: 'Perfektionist', desc: 'Bestehe ein Quiz ohne Fehler', check: s => s.perfectQuizzes >= 1 },
+  { id: 'streak_3', icon: '&#128293;', name: 'Auf Feuer!', desc: 'Erreiche einen 3-Tage-Streak', check: s => s.streak >= 3 },
+  { id: 'streak_7', icon: '&#128170;', name: 'Unaufhaltsam', desc: 'Erreiche einen 7-Tage-Streak', check: s => s.streak >= 7 },
+  { id: 'module_done', icon: '&#127942;', name: 'Modul-Meister', desc: 'Schliesse ein ganzes Modul ab', check: s => s.modulesCompleted >= 1 },
+  { id: 'all_modules', icon: '&#127941;', name: 'Absolvent', desc: 'Schliesse alle Module ab', check: s => s.modulesCompleted >= 7 },
+  { id: 'level_5', icon: '&#11088;', name: 'Aufsteiger', desc: 'Erreiche Level 5', check: s => s.level >= 5 },
+  { id: 'level_10', icon: '&#128142;', name: 'KI-Veteran', desc: 'Erreiche Level 10', check: s => s.level >= 10 },
+  { id: 'ten_lessons', icon: '&#128640;', name: 'Lernsuchtig', desc: 'Schliesse 10 Lektionen ab', check: s => s.lessonsCompleted >= 10 },
+  { id: 'all_quizzes', icon: '&#129351;', name: 'Quiz-Champion', desc: 'Bestehe alle Quizze', check: s => s.quizzesPassed >= 7 },
+  { id: 'twenty_lessons', icon: '&#128218;', name: 'Bucherwurm', desc: 'Schliesse 20 Lektionen ab', check: s => s.lessonsCompleted >= 20 },
+  { id: 'legal_eagle', icon: '&#9878;', name: 'Rechtsexperte', desc: 'Schliesse das Modul KI & Recht ab', check: s => s.completedLessons && Object.keys(s.completedLessons).filter(k => k.startsWith('m5_')).length >= 5 },
+];
+
+const MOTIVATIONS = [
+  'Jeder Experte war mal ein Anfanger. Du schaffst das!',
+  'Kleine Schritte fuhren zu grossen Ergebnissen.',
+  'Dein Gehirn baut gerade neue Verbindungen. Weiter so!',
+  'ADHS ist eine Superkraft - dein Gehirn denkt in Sprungen!',
+  'Eine Lektion am Tag halt die Wissenslucke fern.',
+  'Du bist weiter als gestern. Das ist alles was zahlt.',
+  'Pausen sind genauso wichtig wie Lernen. Sei nett zu dir!',
+  'Fortschritt, nicht Perfektion. Du machst das toll!',
+  'Dein zukunftiges Ich wird dir danken.',
+  'KI lernen ist wie eine neue Sprache - jeden Tag ein bisschen!'
+];
+
+// ===== PROFILE MANAGEMENT =====
+let currentUser = null;
+
+function getProfiles() {
+  try {
+    const saved = localStorage.getItem('ki-lernapp-profiles');
+    return saved ? JSON.parse(saved) : [];
+  } catch(e) { return []; }
+}
+
+function saveProfiles(profiles) {
+  localStorage.setItem('ki-lernapp-profiles', JSON.stringify(profiles));
+}
+
+function renderProfiles() {
+  const profiles = getProfiles();
+  const list = document.getElementById('profile-list');
+
+  if (profiles.length === 0) {
+    list.innerHTML = '<p style="color:var(--text-muted);padding:12px">Noch keine Profile. Erstelle dein erstes!</p>';
+    return;
+  }
+
+  list.innerHTML = profiles.map(p => {
+    const initial = p.name.charAt(0).toUpperCase();
+    const levelTitle = getLevelTitle(p.level || 1);
+    return `<div class="profile-item" onclick="selectProfile('${p.id}')">
+      <div class="profile-avatar" style="background:${p.color}">${initial}</div>
+      <div class="profile-info">
+        <div class="profile-name">${p.name}</div>
+        <div class="profile-meta">Level ${p.level || 1} &mdash; ${levelTitle} &mdash; ${p.xp || 0} XP</div>
+      </div>
+      <button class="profile-delete" onclick="event.stopPropagation();deleteProfile('${p.id}')" title="Profil loschen">&#128465;</button>
+    </div>`;
+  }).join('');
+}
+
+function createProfile() {
+  const input = document.getElementById('new-profile-name');
+  const name = input.value.trim();
+  if (!name) return;
+
+  const profiles = getProfiles();
+  const colors = ['#7c3aed','#2563eb','#059669','#d97706','#dc2626','#7c2d12','#4f46e5','#0d9488'];
+  const profile = {
+    id: 'u_' + Date.now(),
+    name: name,
+    color: colors[profiles.length % colors.length],
+    level: 1,
+    xp: 0,
+    created: new Date().toISOString()
+  };
+
+  profiles.push(profile);
+  saveProfiles(profiles);
+  input.value = '';
+  selectProfile(profile.id);
+}
+
+function deleteProfile(id) {
+  if (!confirm('Profil und gesamten Fortschritt loschen?')) return;
+  let profiles = getProfiles();
+  profiles = profiles.filter(p => p.id !== id);
+  saveProfiles(profiles);
+  localStorage.removeItem(`ki-lernapp-${id}`);
+
+  if (currentUser === id) {
+    currentUser = null;
+    localStorage.removeItem('ki-lernapp-active');
+    showProfileScreen();
+  } else {
+    renderProfiles();
+  }
+}
+
+function selectProfile(id) {
+  currentUser = id;
+  localStorage.setItem('ki-lernapp-active', id);
+  state = loadState();
+  document.getElementById('profile-screen').classList.add('hidden');
+  updateSidebarUser();
+  init();
+}
+
+function showProfileScreen() {
+  renderProfiles();
+  document.getElementById('profile-screen').classList.remove('hidden');
+}
+
+function updateSidebarUser() {
+  const profiles = getProfiles();
+  const p = profiles.find(p => p.id === currentUser);
+  if (p) {
+    document.getElementById('sidebar-avatar').textContent = p.name.charAt(0).toUpperCase();
+    document.getElementById('sidebar-avatar').style.background = p.color || 'rgba(255,255,255,0.2)';
+    document.getElementById('sidebar-username').textContent = p.name;
+  }
+}
+
+// ===== STATE MANAGEMENT =====
+let state = {};
+
+function defaultState() {
+  return {
+    xp: 0,
+    level: 1,
+    streak: 0,
+    lastVisit: null,
+    completedLessons: {},
+    quizResults: {},
+    achievements: [],
+    timerDuration: 5,
+    breakDuration: 2,
+    darkMode: false,
+    lessonsCompleted: 0,
+    quizzesPassed: 0,
+    perfectQuizzes: 0,
+    modulesCompleted: 0,
+    totalQuizAnswers: 0,
+    correctQuizAnswers: 0
+  };
+}
+
+function loadState() {
+  if (!currentUser) return defaultState();
+  try {
+    const saved = localStorage.getItem(`ki-lernapp-${currentUser}`);
+    if (saved) {
+      const s = JSON.parse(saved);
+      return { ...defaultState(), ...s };
+    }
+  } catch(e) {}
+  return defaultState();
+}
+
+function saveState() {
+  if (!currentUser) return;
+  localStorage.setItem(`ki-lernapp-${currentUser}`, JSON.stringify(state));
+  // Sync level/xp back to profile list
+  const profiles = getProfiles();
+  const p = profiles.find(p => p.id === currentUser);
+  if (p) {
+    p.level = state.level;
+    p.xp = state.xp;
+    saveProfiles(profiles);
+  }
+}
+
+// ===== STREAK MANAGEMENT =====
+function updateStreak() {
+  const today = new Date().toDateString();
+  if (state.lastVisit === today) return;
+
+  const yesterday = new Date(Date.now() - 86400000).toDateString();
+  if (state.lastVisit === yesterday) {
+    state.streak++;
+  } else if (state.lastVisit !== today) {
+    state.streak = state.lastVisit ? 1 : 1;
+  }
+  state.lastVisit = today;
+  saveState();
+}
+
+// ===== XP & LEVEL =====
+function addXP(amount) {
+  const oldLevel = state.level;
+  state.xp += amount;
+
+  // Calculate level
+  for (let i = LEVELS.length - 1; i >= 0; i--) {
+    if (state.xp >= LEVELS[i].xp) {
+      state.level = i + 1;
+      break;
+    }
+  }
+
+  saveState();
+  showXPPopup(amount);
+
+  if (state.level > oldLevel) {
+    setTimeout(() => showLevelUp(), 1500);
+  }
+
+  updateDashboard();
+  checkAchievements();
+}
+
+function getXPForNextLevel() {
+  if (state.level >= LEVELS.length) return { current: state.xp, needed: state.xp, progress: 100 };
+  const currentLevelXP = LEVELS[state.level - 1].xp;
+  const nextLevelXP = LEVELS[state.level].xp;
+  const progress = ((state.xp - currentLevelXP) / (nextLevelXP - currentLevelXP)) * 100;
+  return { current: state.xp - currentLevelXP, needed: nextLevelXP - currentLevelXP, progress };
+}
+
+function getLevelTitle(level) {
+  return LEVELS[Math.min(level - 1, LEVELS.length - 1)].title;
+}
+
+// ===== POPUPS =====
+function showXPPopup(amount) {
+  const popup = document.getElementById('xp-popup');
+  popup.textContent = `+${amount} XP!`;
+  popup.classList.add('show');
+  setTimeout(() => popup.classList.remove('show'), 2000);
+}
+
+function showLevelUp() {
+  const overlay = document.getElementById('levelup-overlay');
+  document.getElementById('levelup-title').textContent =
+    `Level ${state.level} - ${getLevelTitle(state.level)}`;
+  overlay.classList.add('show');
+}
+
+function closeLevelUp() {
+  document.getElementById('levelup-overlay').classList.remove('show');
+}
+
+// ===== ACHIEVEMENTS =====
+function checkAchievements() {
+  let newAchievement = false;
+  ACHIEVEMENTS.forEach(a => {
+    if (!state.achievements.includes(a.id) && a.check(state)) {
+      state.achievements.push(a.id);
+      newAchievement = true;
+    }
+  });
+  if (newAchievement) {
+    saveState();
+    if (document.getElementById('view-achievements').classList.contains('active')) {
+      renderAchievements();
+    }
+  }
+}
+
+function renderAchievements() {
+  const grid = document.getElementById('achievements-grid');
+  grid.innerHTML = ACHIEVEMENTS.map(a => {
+    const unlocked = state.achievements.includes(a.id);
+    return `<div class="achievement ${unlocked ? 'unlocked' : 'locked'}">
+      <div class="achievement-icon">${a.icon}</div>
+      <div class="achievement-name">${a.name}</div>
+      <div class="achievement-desc">${a.desc}</div>
+    </div>`;
+  }).join('');
+}
+
+// ===== NAVIGATION =====
+function showView(view) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(`view-${view}`).classList.add('active');
+  document.querySelector(`[data-view="${view}"]`)?.classList.add('active');
+
+  if (view === 'dashboard') updateDashboard();
+  if (view === 'achievements') renderAchievements();
+  if (view === 'stats') renderStats();
+
+  // close sidebar on mobile
+  document.getElementById('sidebar').classList.remove('open');
+}
+
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+}
+
+// ===== DASHBOARD =====
+function updateDashboard() {
+  // Greeting
+  const hour = new Date().getHours();
+  let greet = hour < 12 ? 'Guten Morgen' : hour < 18 ? 'Guten Nachmittag' : 'Guten Abend';
+  document.getElementById('greeting').textContent = `${greet}! Bereit fur eine neue Lerneinheit?`;
+
+  // Motivation
+  document.getElementById('motivation').textContent =
+    MOTIVATIONS[Math.floor(Math.random() * MOTIVATIONS.length)];
+
+  // Stats
+  document.getElementById('stat-streak').textContent = state.streak;
+  document.getElementById('stat-xp').textContent = state.xp;
+  document.getElementById('stat-level').textContent = state.level;
+  document.getElementById('stat-level-title').textContent = getLevelTitle(state.level);
+  document.getElementById('stat-completed').textContent = state.lessonsCompleted;
+
+  // XP Bar
+  const xpInfo = getXPForNextLevel();
+  document.getElementById('dash-level').textContent = state.level;
+  document.getElementById('dash-title').textContent = getLevelTitle(state.level);
+  document.getElementById('xp-display').textContent = `${xpInfo.current} / ${xpInfo.needed} XP`;
+  document.getElementById('xp-bar').style.width = `${Math.min(xpInfo.progress, 100)}%`;
+
+  // Module grid
+  renderModuleGrid();
+}
+
+function renderModuleGrid() {
+  const grid = document.getElementById('module-grid');
+  grid.innerHTML = MODULES.map((mod, i) => {
+    const lessons = mod.lessons;
+    const completed = lessons.filter(l => state.completedLessons[`${mod.id}_${l.id}`]).length;
+    const total = lessons.length;
+    const progress = (completed / total) * 100;
+    const isDone = completed === total;
+    const isLocked = i > 0 && !isModuleAccessible(i);
+
+    return `<div class="module-card ${isDone ? 'completed' : ''} ${isLocked ? 'locked' : ''}"
+      onclick="${isLocked ? '' : `openModule(${i})`}">
+      <div class="module-number">${i + 1}</div>
+      <div class="module-title">${mod.title}</div>
+      <div class="module-desc">${mod.desc}</div>
+      <div class="module-progress">
+        <div class="module-progress-fill" style="width:${progress}%"></div>
+      </div>
+      <div class="module-progress-text">${completed}/${total} Lektionen ${isDone ? '&#9989;' : ''}</div>
+    </div>`;
+  }).join('');
+}
+
+function isModuleAccessible(moduleIndex) {
+  if (moduleIndex === 0) return true;
+  // Require at least 3 lessons from previous module
+  const prevMod = MODULES[moduleIndex - 1];
+  const completed = prevMod.lessons.filter(l => state.completedLessons[`${prevMod.id}_${l.id}`]).length;
+  return completed >= 3;
+}
+
+// ===== LESSON SYSTEM =====
+let currentModule = 0;
+let currentLesson = 0;
+let timerInterval = null;
+let timerRunning = false;
+let timerSeconds = 0;
+
+function openModule(moduleIndex) {
+  currentModule = moduleIndex;
+  // Find first incomplete lesson
+  const mod = MODULES[moduleIndex];
+  currentLesson = 0;
+  for (let i = 0; i < mod.lessons.length; i++) {
+    if (!state.completedLessons[`${mod.id}_${mod.lessons[i].id}`]) {
+      currentLesson = i;
+      break;
+    }
+  }
+  openLesson(currentModule, currentLesson);
+}
+
+function openLesson(modIdx, lesIdx) {
+  currentModule = modIdx;
+  currentLesson = lesIdx;
+  const mod = MODULES[modIdx];
+  const les = mod.lessons[lesIdx];
+
+  document.getElementById('nav-lesson').style.display = '';
+  showView('lesson');
+
+  // Breadcrumb
+  document.getElementById('lesson-breadcrumb').textContent =
+    `${mod.title} > Lektion ${lesIdx + 1}/${mod.lessons.length}`;
+
+  // Reset timer
+  resetTimer();
+
+  if (les.type === 'quiz') {
+    document.getElementById('lesson-content').innerHTML =
+      `<h2>&#127891; Quiz: ${mod.title}</h2><p>Teste dein Wissen! Beantworte die Fragen um XP zu verdienen.</p>`;
+    document.getElementById('quiz-area').style.display = '';
+    document.getElementById('btn-timer').style.display = 'none';
+    startQuiz(les.questions);
+  } else {
+    document.getElementById('lesson-content').innerHTML = les.content;
+    document.getElementById('quiz-area').style.display = 'none';
+    document.getElementById('btn-timer').style.display = '';
+  }
+
+  // Nav buttons
+  document.getElementById('btn-prev').style.display = lesIdx > 0 ? '' : 'none';
+  updateNextButton();
+}
+
+function updateNextButton() {
+  const btn = document.getElementById('btn-next');
+  const mod = MODULES[currentModule];
+  const les = mod.lessons[currentLesson];
+  const key = `${mod.id}_${les.id}`;
+
+  if (les.type === 'quiz') {
+    btn.textContent = 'Zuruck zum Dashboard';
+    btn.onclick = () => { showView('dashboard'); document.getElementById('nav-lesson').style.display = 'none'; };
+  } else if (currentLesson < mod.lessons.length - 1) {
+    btn.textContent = 'Weiter \u2192';
+    btn.onclick = nextLesson;
+  } else {
+    btn.textContent = 'Modul abschliessen';
+    btn.onclick = () => { showView('dashboard'); document.getElementById('nav-lesson').style.display = 'none'; };
+  }
+}
+
+function nextLesson() {
+  completeCurrentLesson();
+  if (currentLesson < MODULES[currentModule].lessons.length - 1) {
+    openLesson(currentModule, currentLesson + 1);
+  } else {
+    showView('dashboard');
+    document.getElementById('nav-lesson').style.display = 'none';
+  }
+}
+
+function prevLesson() {
+  if (currentLesson > 0) {
+    openLesson(currentModule, currentLesson - 1);
+  }
+}
+
+function completeCurrentLesson() {
+  const mod = MODULES[currentModule];
+  const les = mod.lessons[currentLesson];
+  const key = `${mod.id}_${les.id}`;
+
+  if (!state.completedLessons[key]) {
+    state.completedLessons[key] = true;
+    state.lessonsCompleted++;
+
+    // Check if module is complete
+    const allDone = mod.lessons.every(l => state.completedLessons[`${mod.id}_${l.id}`]);
+    if (allDone) {
+      state.modulesCompleted = MODULES.filter(m =>
+        m.lessons.every(l => state.completedLessons[`${m.id}_${l.id}`])
+      ).length;
+    }
+
+    addXP(les.type === 'quiz' ? 0 : 25);
+    saveState();
+  }
+}
+
+// ===== TIMER =====
+function resetTimer() {
+  clearInterval(timerInterval);
+  timerRunning = false;
+  timerSeconds = state.timerDuration * 60;
+  updateTimerDisplay();
+  document.getElementById('btn-timer').textContent = '\u25B6 Timer starten';
+}
+
+function toggleTimer() {
+  if (timerRunning) {
+    clearInterval(timerInterval);
+    timerRunning = false;
+    document.getElementById('btn-timer').textContent = '\u25B6 Timer fortsetzen';
+  } else {
+    timerRunning = true;
+    document.getElementById('btn-timer').textContent = '\u23F8 Pause';
+    timerInterval = setInterval(() => {
+      timerSeconds--;
+      updateTimerDisplay();
+      if (timerSeconds <= 0) {
+        clearInterval(timerInterval);
+        timerRunning = false;
+        timerDone();
+      }
+    }, 1000);
+  }
+}
+
+function updateTimerDisplay() {
+  const min = Math.floor(timerSeconds / 60);
+  const sec = timerSeconds % 60;
+  document.getElementById('timer-text').textContent =
+    `${min}:${sec.toString().padStart(2, '0')}`;
+
+  // Update circle
+  const total = state.timerDuration * 60;
+  const circumference = 2 * Math.PI * 19;
+  const offset = circumference * (1 - timerSeconds / total);
+  document.getElementById('timer-fg').setAttribute('stroke-dashoffset', offset);
+}
+
+function timerDone() {
+  // Complete lesson and show pause
+  completeCurrentLesson();
+  showPause();
+}
+
+// ===== PAUSE =====
+let pauseInterval = null;
+let pauseSeconds = 0;
+
+function showPause() {
+  pauseSeconds = state.breakDuration * 60;
+  const overlay = document.getElementById('pause-overlay');
+  overlay.classList.add('show');
+  updatePauseDisplay();
+
+  pauseInterval = setInterval(() => {
+    pauseSeconds--;
+    updatePauseDisplay();
+    if (pauseSeconds <= 0) {
+      closePause();
+    }
+  }, 1000);
+
+  // Try to play a gentle sound
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.frequency.value = 528;
+    osc.type = 'sine';
+    gain.gain.value = 0.1;
+    osc.start();
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 1.5);
+    osc.stop(ctx.currentTime + 1.5);
+  } catch(e) {}
+}
+
+function updatePauseDisplay() {
+  const min = Math.floor(pauseSeconds / 60);
+  const sec = pauseSeconds % 60;
+  document.getElementById('pause-timer').textContent =
+    `${min}:${sec.toString().padStart(2, '0')}`;
+}
+
+function closePause() {
+  clearInterval(pauseInterval);
+  document.getElementById('pause-overlay').classList.remove('show');
+
+  // Auto-advance to next lesson
+  if (currentLesson < MODULES[currentModule].lessons.length - 1) {
+    openLesson(currentModule, currentLesson + 1);
+  }
+}
+
+function skipPause() { closePause(); }
+
+// ===== QUIZ SYSTEM =====
+let quizQuestions = [];
+let quizIndex = 0;
+let quizCorrect = 0;
+let quizAnswered = false;
+
+function startQuiz(questions) {
+  quizQuestions = questions;
+  quizIndex = 0;
+  quizCorrect = 0;
+  renderQuizQuestion();
+}
+
+function renderQuizQuestion() {
+  if (quizIndex >= quizQuestions.length) {
+    showQuizResults();
+    return;
+  }
+
+  const q = quizQuestions[quizIndex];
+  quizAnswered = false;
+
+  document.getElementById('quiz-question').textContent =
+    `Frage ${quizIndex + 1}/${quizQuestions.length}: ${q.q}`;
+
+  const letters = ['A', 'B', 'C', 'D'];
+  document.getElementById('quiz-options').innerHTML = q.options.map((opt, i) =>
+    `<div class="quiz-option" onclick="selectQuizAnswer(${i})">
+      <span class="letter">${letters[i]}</span>
+      <span>${opt}</span>
+    </div>`
+  ).join('');
+
+  document.getElementById('quiz-feedback').className = 'quiz-feedback';
+  document.getElementById('quiz-feedback').style.display = 'none';
+  document.getElementById('quiz-next-btn').style.display = 'none';
+}
+
+function selectQuizAnswer(index) {
+  if (quizAnswered) return;
+  quizAnswered = true;
+
+  const q = quizQuestions[quizIndex];
+  const options = document.querySelectorAll('.quiz-option');
+  const feedback = document.getElementById('quiz-feedback');
+
+  state.totalQuizAnswers++;
+
+  options.forEach((opt, i) => {
+    if (i === q.correct) opt.classList.add('correct');
+    if (i === index && i !== q.correct) opt.classList.add('wrong');
+    opt.style.pointerEvents = 'none';
+  });
+
+  if (index === q.correct) {
+    quizCorrect++;
+    state.correctQuizAnswers++;
+    feedback.className = 'quiz-feedback correct show';
+    feedback.innerHTML = `<strong>&#9989; Richtig!</strong> ${q.explanation}`;
+    addXP(15);
+  } else {
+    feedback.className = 'quiz-feedback wrong show';
+    feedback.innerHTML = `<strong>&#10060; Leider falsch.</strong> ${q.explanation}`;
+    addXP(5); // Still get some XP for trying
+  }
+
+  feedback.style.display = '';
+  document.getElementById('quiz-next-btn').style.display = '';
+  saveState();
+}
+
+function nextQuizQuestion() {
+  quizIndex++;
+  if (quizIndex >= quizQuestions.length) {
+    showQuizResults();
+  } else {
+    renderQuizQuestion();
+  }
+}
+
+function showQuizResults() {
+  const passed = quizCorrect >= Math.ceil(quizQuestions.length * 0.5);
+  const perfect = quizCorrect === quizQuestions.length;
+
+  if (passed) {
+    state.quizzesPassed++;
+    if (perfect) state.perfectQuizzes++;
+    completeCurrentLesson();
+  }
+
+  const pct = Math.round((quizCorrect / quizQuestions.length) * 100);
+
+  document.getElementById('quiz-question').textContent = 'Quiz abgeschlossen!';
+  document.getElementById('quiz-options').innerHTML = `
+    <div style="text-align:center;padding:20px">
+      <div style="font-size:64px;margin-bottom:16px">${passed ? '&#127881;' : '&#128170;'}</div>
+      <h3>${quizCorrect}/${quizQuestions.length} richtig (${pct}%)</h3>
+      <p style="color:var(--text-muted);margin-top:8px">
+        ${passed
+          ? perfect
+            ? 'Perfekt! Du bist ein Naturtalent!'
+            : 'Sehr gut! Quiz bestanden!'
+          : 'Nicht schlimm! Lies die Lektionen nochmal und versuch es erneut.'}
+      </p>
+      <div style="margin-top:24px;display:flex;gap:12px;justify-content:center">
+        ${!passed ? `<button class="btn btn-secondary" onclick="openModule(${currentModule})">Nochmal versuchen</button>` : ''}
+        <button class="btn btn-primary" onclick="showView('dashboard');document.getElementById('nav-lesson').style.display='none'">
+          Zum Dashboard
+        </button>
+      </div>
+    </div>`;
+
+  document.getElementById('quiz-feedback').style.display = 'none';
+  document.getElementById('quiz-next-btn').style.display = 'none';
+
+  saveState();
+  checkAchievements();
+}
+
+// ===== STATS =====
+function renderStats() {
+  // Module progress
+  const modStats = document.getElementById('stats-modules');
+  modStats.innerHTML = MODULES.map((mod, i) => {
+    const completed = mod.lessons.filter(l => state.completedLessons[`${mod.id}_${l.id}`]).length;
+    const total = mod.lessons.length;
+    const pct = Math.round((completed / total) * 100);
+    return `<div style="margin-bottom:20px">
+      <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+        <strong>Modul ${i + 1}: ${mod.title}</strong>
+        <span>${completed}/${total} (${pct}%)</span>
+      </div>
+      <div class="xp-bar-container" style="height:12px">
+        <div class="xp-bar" style="width:${pct}%"></div>
+      </div>
+    </div>`;
+  }).join('');
+
+  // Activity stats
+  const accuracy = state.totalQuizAnswers > 0
+    ? Math.round((state.correctQuizAnswers / state.totalQuizAnswers) * 100)
+    : 0;
+
+  document.getElementById('stats-activity').innerHTML = `
+    <div class="stats-row" style="margin:0">
+      <div class="stat-card">
+        <div class="stat-value">${state.lessonsCompleted}</div>
+        <div class="stat-label">Lektionen abgeschlossen</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">${state.quizzesPassed}</div>
+        <div class="stat-label">Quizze bestanden</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">${accuracy}%</div>
+        <div class="stat-label">Quiz-Genauigkeit</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">${state.streak}</div>
+        <div class="stat-label">Aktueller Streak</div>
+      </div>
+    </div>`;
+}
+
+// ===== SETTINGS =====
+function toggleDarkMode() {
+  state.darkMode = !state.darkMode;
+  applyTheme();
+  saveState();
+}
+
+function applyTheme() {
+  document.documentElement.setAttribute('data-theme', state.darkMode ? 'dark' : 'light');
+  const toggle = document.getElementById('toggle-dark');
+  toggle.classList.toggle('on', state.darkMode);
+}
+
+function updateTimerSetting(val) {
+  state.timerDuration = parseInt(val);
+  document.getElementById('timer-duration-label').textContent = val;
+  saveState();
+}
+
+function updateBreakSetting(val) {
+  state.breakDuration = parseInt(val);
+  document.getElementById('break-duration-label').textContent = val;
+  saveState();
+}
+
+function resetProgress() {
+  if (confirm('Bist du sicher? Alle Daten (XP, Level, Fortschritt) werden geloscht!')) {
+    if (currentUser) localStorage.removeItem(`ki-lernapp-${currentUser}`);
+    state = defaultState();
+    saveState();
+    updateSidebarUser();
+    updateDashboard();
+    showView('dashboard');
+  }
+}
+
+// ===== INIT =====
+function init() {
+  applyTheme();
+  updateStreak();
+  updateDashboard();
+  updateSidebarUser();
+
+  // Restore settings UI
+  document.getElementById('timer-duration').value = state.timerDuration;
+  document.getElementById('timer-duration-label').textContent = state.timerDuration;
+  document.getElementById('break-duration').value = state.breakDuration;
+  document.getElementById('break-duration-label').textContent = state.breakDuration;
+}
+
+// ===== STARTUP =====
+(function startup() {
+  // Check for active user
+  const activeId = localStorage.getItem('ki-lernapp-active');
+  const profiles = getProfiles();
+
+  if (activeId && profiles.find(p => p.id === activeId)) {
+    selectProfile(activeId);
+  } else {
+    // Migrate old single-user data if exists
+    const oldData = localStorage.getItem('ki-lernapp-state');
+    if (oldData && profiles.length === 0) {
+      const migrated = {
+        id: 'u_migrated',
+        name: 'Mein Profil',
+        color: '#7c3aed',
+        level: 1,
+        xp: 0,
+        created: new Date().toISOString()
+      };
+      try {
+        const old = JSON.parse(oldData);
+        migrated.level = old.level || 1;
+        migrated.xp = old.xp || 0;
+      } catch(e) {}
+      saveProfiles([migrated]);
+      localStorage.setItem(`ki-lernapp-${migrated.id}`, oldData);
+      localStorage.removeItem('ki-lernapp-state');
+      selectProfile(migrated.id);
+    } else {
+      showProfileScreen();
+    }
+  }
+})();
+</script>
+</body>
+</html>
