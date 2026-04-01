@@ -822,6 +822,98 @@ body {
 
 .user-badge-name { font-size: 14px; font-weight: 600; }
 .user-badge-switch { font-size: 11px; opacity: 0.7; }
+
+/* ===== LOGIN CODE ===== */
+.code-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 0;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.code-divider::before, .code-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+.code-login {
+  display: flex;
+  gap: 10px;
+}
+
+.code-login input {
+  flex: 1;
+  padding: 12px 16px;
+  border: 2px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 18px;
+  font-family: 'Consolas', 'Fira Code', monospace;
+  text-align: center;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  background: var(--bg);
+  color: var(--text);
+  outline: none;
+  transition: border-color var(--transition);
+}
+
+.code-login input:focus { border-color: var(--accent); }
+
+.login-code-display {
+  background: var(--accent-light);
+  border: 2px dashed var(--accent);
+  border-radius: var(--radius-sm);
+  padding: 16px;
+  margin: 16px 0;
+  text-align: center;
+}
+
+.login-code-display .code {
+  font-family: 'Consolas', 'Fira Code', monospace;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: 6px;
+  color: var(--accent);
+  user-select: all;
+}
+
+.login-code-display .hint {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-top: 8px;
+}
+
+.sync-status {
+  font-size: 12px;
+  color: var(--text-muted);
+  padding: 4px 0;
+}
+
+.sync-status.syncing { color: var(--warning); }
+.sync-status.synced { color: var(--success); }
+.sync-status.error { color: var(--error); }
+
+.toast {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%) translateY(100px);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  padding: 12px 24px;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-lg);
+  font-size: 14px;
+  z-index: 2000;
+  opacity: 0;
+  transition: all 0.4s ease;
+}
+
+.toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
 </style>
 </head>
 <body>
@@ -835,8 +927,15 @@ body {
     <div class="profile-new">
       <input type="text" id="new-profile-name" placeholder="Neuer Name..." maxlength="20"
         onkeydown="if(event.key==='Enter')createProfile()">
-      <button class="btn btn-primary" onclick="createProfile()">Erstellen</button>
+      <button class="btn btn-primary" onclick="createProfile()">Neues Profil</button>
     </div>
+    <div class="code-divider">oder mit Code einloggen</div>
+    <div class="code-login">
+      <input type="text" id="login-code-input" placeholder="ABC123" maxlength="6"
+        onkeydown="if(event.key==='Enter')loginWithCode()" oninput="this.value=this.value.toUpperCase()">
+      <button class="btn btn-primary" onclick="loginWithCode()">Einloggen</button>
+    </div>
+    <div id="login-error" style="color:var(--error);font-size:13px;margin-top:8px;display:none"></div>
   </div>
 </div>
 
@@ -992,6 +1091,20 @@ body {
       <div class="card">
         <div class="setting-row">
           <div>
+            <div class="setting-label">Dein Login-Code</div>
+            <div class="setting-desc">Mit diesem Code kannst du dich auf jedem Gerat einloggen</div>
+          </div>
+          <div id="settings-login-code" style="font-family:Consolas,monospace;font-size:20px;font-weight:700;letter-spacing:4px;color:var(--accent)"></div>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Cloud-Sync</div>
+            <div class="setting-desc" id="sync-status-text">Fortschritt wird automatisch synchronisiert</div>
+          </div>
+          <button class="btn btn-secondary" onclick="manualSync()">Jetzt synchronisieren</button>
+        </div>
+        <div class="setting-row">
+          <div>
             <div class="setting-label">Dark Mode</div>
             <div class="setting-desc">Dunkles Farbschema fur weniger Augenbelastung</div>
           </div>
@@ -1057,7 +1170,80 @@ body {
   </div>
 </div>
 
+<div class="toast" id="toast"></div>
+
 <script>
+// ===== SUPABASE CONFIG =====
+const SUPABASE_URL = 'https://jkklbpjykqxcmacyezeo.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Impra2xicGp5a3F4Y21hY3llemVvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzUwNzEwNzEsImV4cCI6MjA5MDY0NzA3MX0.5C_GjqRimQFQ4u2Vqa8DLdLMXcJEHbxxWSdksVwrpEw';
+
+async function supaFetch(path, options = {}) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+    headers: {
+      'apikey': SUPABASE_KEY,
+      'Authorization': `Bearer ${SUPABASE_KEY}`,
+      'Content-Type': 'application/json',
+      'Prefer': options.prefer || 'return=representation',
+      ...options.headers
+    },
+    method: options.method || 'GET',
+    body: options.body ? JSON.stringify(options.body) : undefined
+  });
+  if (!res.ok) {
+    const err = await res.text();
+    throw new Error(err);
+  }
+  const text = await res.text();
+  return text ? JSON.parse(text) : null;
+}
+
+function generateCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let code = '';
+  for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+  return code;
+}
+
+async function cloudSave(code, name, stateData) {
+  try {
+    // Try upsert: update if exists, insert if not
+    const existing = await supaFetch(`user_progress?login_code=eq.${code}&select=id`);
+    if (existing && existing.length > 0) {
+      await supaFetch(`user_progress?login_code=eq.${code}`, {
+        method: 'PATCH',
+        body: { user_name: name, state: stateData, updated_at: new Date().toISOString() }
+      });
+    } else {
+      await supaFetch('user_progress', {
+        method: 'POST',
+        body: { login_code: code, user_name: name, state: stateData }
+      });
+    }
+    return true;
+  } catch(e) {
+    console.error('Cloud save error:', e);
+    return false;
+  }
+}
+
+async function cloudLoad(code) {
+  try {
+    const data = await supaFetch(`user_progress?login_code=eq.${code}&select=*`);
+    if (data && data.length > 0) return data[0];
+    return null;
+  } catch(e) {
+    console.error('Cloud load error:', e);
+    return null;
+  }
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
 // ===== DATA: MODULES & LESSONS =====
 const MODULES = [
   {
@@ -1943,17 +2129,19 @@ function renderProfiles() {
   }).join('');
 }
 
-function createProfile() {
+async function createProfile() {
   const input = document.getElementById('new-profile-name');
   const name = input.value.trim();
   if (!name) return;
 
   const profiles = getProfiles();
   const colors = ['#7c3aed','#2563eb','#059669','#d97706','#dc2626','#7c2d12','#4f46e5','#0d9488'];
+  const code = generateCode();
   const profile = {
     id: 'u_' + Date.now(),
     name: name,
     color: colors[profiles.length % colors.length],
+    loginCode: code,
     level: 1,
     xp: 0,
     created: new Date().toISOString()
@@ -1962,7 +2150,61 @@ function createProfile() {
   profiles.push(profile);
   saveProfiles(profiles);
   input.value = '';
+
+  // Save to cloud
+  const newState = defaultState();
+  await cloudSave(code, name, newState);
+
   selectProfile(profile.id);
+  showToast('Dein Login-Code: ' + code + ' — merke ihn dir!');
+}
+
+async function loginWithCode() {
+  const input = document.getElementById('login-code-input');
+  const errEl = document.getElementById('login-error');
+  const code = input.value.trim().toUpperCase();
+  if (code.length !== 6) {
+    errEl.textContent = 'Bitte einen 6-stelligen Code eingeben';
+    errEl.style.display = '';
+    return;
+  }
+
+  errEl.textContent = 'Lade Profil...';
+  errEl.style.display = '';
+  errEl.style.color = 'var(--text-muted)';
+
+  const cloudData = await cloudLoad(code);
+  if (!cloudData) {
+    errEl.textContent = 'Code nicht gefunden. Prufe die Eingabe!';
+    errEl.style.color = 'var(--error)';
+    return;
+  }
+
+  // Check if profile already exists locally
+  const profiles = getProfiles();
+  let existing = profiles.find(p => p.loginCode === code);
+  if (!existing) {
+    const colors = ['#7c3aed','#2563eb','#059669','#d97706','#dc2626','#7c2d12','#4f46e5','#0d9488'];
+    existing = {
+      id: 'u_' + Date.now(),
+      name: cloudData.user_name,
+      color: colors[profiles.length % colors.length],
+      loginCode: code,
+      level: cloudData.state?.level || 1,
+      xp: cloudData.state?.xp || 0,
+      created: cloudData.created_at
+    };
+    profiles.push(existing);
+    saveProfiles(profiles);
+  }
+
+  // Restore state from cloud
+  localStorage.setItem(`ki-lernapp-${existing.id}`, JSON.stringify(cloudData.state));
+
+  errEl.style.display = 'none';
+  input.value = '';
+  selectProfile(existing.id);
+  showToast('Willkommen zuruck, ' + cloudData.user_name + '!');
 }
 
 function deleteProfile(id) {
@@ -2041,6 +2283,8 @@ function loadState() {
   return defaultState();
 }
 
+let syncTimeout = null;
+
 function saveState() {
   if (!currentUser) return;
   localStorage.setItem(`ki-lernapp-${currentUser}`, JSON.stringify(state));
@@ -2051,7 +2295,25 @@ function saveState() {
     p.level = state.level;
     p.xp = state.xp;
     saveProfiles(profiles);
+    // Debounced cloud sync (save to cloud max every 5 seconds)
+    if (p.loginCode) {
+      clearTimeout(syncTimeout);
+      syncTimeout = setTimeout(() => {
+        cloudSave(p.loginCode, p.name, state).then(ok => {
+          const el = document.getElementById('sync-status-text');
+          if (el) el.textContent = ok ? 'Zuletzt synchronisiert: gerade eben' : 'Sync fehlgeschlagen - wird erneut versucht';
+        });
+      }, 5000);
+    }
   }
+}
+
+async function manualSync() {
+  const profiles = getProfiles();
+  const p = profiles.find(p => p.id === currentUser);
+  if (!p || !p.loginCode) { showToast('Kein Login-Code vorhanden'); return; }
+  const ok = await cloudSave(p.loginCode, p.name, state);
+  showToast(ok ? 'Erfolgreich synchronisiert!' : 'Sync fehlgeschlagen — prufe deine Internetverbindung');
 }
 
 // ===== STREAK MANAGEMENT =====
@@ -2655,6 +2917,16 @@ function init() {
   document.getElementById('timer-duration-label').textContent = state.timerDuration;
   document.getElementById('break-duration').value = state.breakDuration;
   document.getElementById('break-duration-label').textContent = state.breakDuration;
+
+  // Show login code in settings
+  const profiles = getProfiles();
+  const p = profiles.find(p => p.id === currentUser);
+  const codeEl = document.getElementById('settings-login-code');
+  if (codeEl && p && p.loginCode) {
+    codeEl.textContent = p.loginCode;
+  } else if (codeEl) {
+    codeEl.textContent = '—';
+  }
 }
 
 // ===== STARTUP =====
